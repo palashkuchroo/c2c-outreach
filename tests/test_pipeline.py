@@ -123,6 +123,10 @@ class TestEmailBuild(unittest.TestCase):
         self.assertEqual(gs.clean_title("Senior Java Developer - Commercial P&C / MGA"),
                          "Senior Java Developer - Commercial P&C / MGA")
         self.assertEqual(gs.clean_title("Java Lead | Dallas, TX"), "Java Lead")
+        self.assertEqual(gs.clean_title("AGENTIC AI DEVELOPER"), "Agentic AI Developer")
+        self.assertEqual(gs.clean_title("JAVA FULL STACK DEVELOPER"), "Java Full Stack Developer")
+        self.assertEqual(gs.clean_title("the role Java FS developer With Mainframe"), "Java FS developer")
+        self.assertEqual(ls.detect_job_title("We're Hiring: Developer – Platform/Product"), "Developer – Platform/Product")
         self.assertEqual(gs.clean_title("Java Developer / F2F Required"), "Java Developer / F2F")
         self.assertEqual(gs.job_title_for({"job_description": "nothing useful", "role": "Java Developer"}),
                          "Java Developer")

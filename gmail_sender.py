@@ -116,9 +116,24 @@ TITLE_CUT_RE = re.compile(r"\s+(?:with|who|having|for\s+(?:our|a|an|the)|in\s+(?
                           r"to\s+join|location|loc)\b.*$|\s*[|•].*$|[.!?;](\s.*)?$", re.I)
 
 
+LEAD_IN_RE = re.compile(r"^(?:(?:for\s+)?the\s+(?:role|position)(?:\s+of)?|(?:role|position)\s+of|"
+                        r"an?\s+(?=\w))\s*[:\-–]?\s*", re.I)
+KEEP_UPPER = {"AI", "ML", "UI", "UX", "QA", "AWS", "GCP", "API", "SAP", "ETL", "BI", "FS", "SDET", "DBA", "IT",
+              "SRE", "IAM", "MGA", "P&C", "US", "USA", "C2C", "W2", "F2F", "II", "III", "IV", "SR", "JR"}
+
+
+def _smart_case(t):
+    """ALL CAPS titles -> Title Case, keeping known acronyms."""
+    if not t.isupper():
+        return t
+    return " ".join(w if w.strip("()/,-") in KEEP_UPPER else w.capitalize() for w in t.split())
+
+
 def clean_title(title):
     """'Java Backend Developer with React and AI skills.' -> 'Java Backend Developer'"""
     t = re.sub(r"\s+", " ", title or "").strip(" -:–|")
+    t = LEAD_IN_RE.sub("", t)
+    t = _smart_case(t)
     t = TITLE_CUT_RE.sub("", t).strip(" -:–|,")
     if len(t) > 70:
         t = t[:70].rsplit(" ", 1)[0].strip(" -:–|,")

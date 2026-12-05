@@ -111,7 +111,7 @@ def is_usa_job(text):
 
 
 TITLE_LABEL_RE = re.compile(
-    r"^(?:job\s*title|title|position|role|requirement|req|opening|hiring(?:\s+for)?|we\s+are\s+hiring"
+    r"^(?:job\s*title|title|position|role|requirement|req|opening|(?:now\s+)?hiring(?:\s+for)?|we(?:\s+a|')re\s+hiring"
     r"(?:\s+for)?|urgent(?:ly)?\s+(?:hiring|requirement|need)(?:\s+for)?|looking\s+for(?:\s+an?)?)\b\s*[:\-–—!]*\s*(.+)$",
     re.I)
 ROLE_NOUN_RE = re.compile(
