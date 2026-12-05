@@ -29,3 +29,31 @@ test('reads a post card', async () => {
   assert.deepEqual(lead.emails, ['jane@itfirm.test']);
   assert.equal(lead.headline, 'Sr. Technical Recruiter at Nova IT');
 });
+
+// New layout: hashed classes, no data-urn on the card, icon-only Like buttons.
+const NEW_HTML = `<main><div class="x1a"><div class="q9z">
+  <a href="https://www.linkedin.com/in/neel-war/"><span>Neel war</span></a>
+  <p>Sr. Delivery Manager- Sales &amp; Recruitment, US IT Staffing at IT America Inc</p><p>9h •</p>
+  <p>Immediate role !! Java Developer, C2C, Houston, TX. Send resume: neel@staffingfirm.test</p>
+  <a href="/feed/update/urn:li:activity:7400000000000000009/">link</a>
+  <button aria-label="React Like"></button><button aria-label="Comment"></button>
+</div><div class="q9z">
+  <a href="https://www.linkedin.com/company/ams/"><span>AMS Informatics</span></a>
+  <p>6h •</p><p>C2C opportunities across the… <button>…more</button></p>
+  <button aria-label="React Like"></button>
+</div></div></main>`;
+
+test('falls back to Like buttons on the new layout', async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage();
+  await p.setContent(NEW_HTML);
+  const posts = await p.evaluate(readPostsInPage);
+  await b.close();
+  assert.equal(posts.length, 2);
+  assert.equal(posts[0].author, 'Neel war');
+  assert.equal(posts[0].postedAgo, '9h');
+  assert.equal(posts[0].postUrl, 'https://www.linkedin.com/feed/update/urn:li:activity:7400000000000000009/');
+  const lead = toLead(posts[0]);
+  assert.deepEqual(lead.emails, ['neel@staffingfirm.test']);
+  assert.equal(toLead(posts[1]), null);
+});
