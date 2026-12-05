@@ -37,8 +37,8 @@ title = page_html("""
 <div style="position:absolute;left:160px;top:300px;width:1600px">
  <div class="tag">INTERNSHIP TASK · API C2C</div>
  <div style="font-size:104px;font-weight:800;line-height:1.02;margin-top:34px;letter-spacing:-.02em">C2C Recruiter<br>Outreach Automation</div>
- <div style="font-size:38px;margin-top:34px;color:#aab4c0;line-height:1.35">LinkedIn search &nbsp;→&nbsp; recruiter emails &nbsp;→&nbsp; AI-tailored resume &nbsp;→&nbsp; Gmail outreach</div>
- <div style="font-size:26px;margin-top:60px;color:#5c6773">Python · Playwright · Gmail SMTP/IMAP · Gemini AI</div>
+ <div style="font-size:38px;margin-top:34px;color:#aab4c0;line-height:1.35">LinkedIn search &nbsp;→&nbsp; AI recruiter extraction &nbsp;→&nbsp; tailored resume &nbsp;→&nbsp; Gmail outreach</div>
+ <div style="font-size:26px;margin-top:60px;color:#5c6773">Python · Playwright · Gmail SMTP/IMAP · Groq / Gemini AI</div>
 </div>""")
 
 end = page_html("""
@@ -50,7 +50,9 @@ end = page_html("""
   <div><span class="k">✓</span> Reply detection over IMAP</div>
   <div><span class="k">✓</span> Batch mode for many candidates</div>
   <div><span class="k">✓</span> Daily send limit + duplicate guard</div>
+  <div><span class="k">✓</span> AI extraction checked against the post</div>
   <div><span class="k">✓</span> Resume truth guard (no fake skills)</div>
+  <div><span class="k">✓</span> Client-specific resume customizers</div>
   <div><span class="k">✓</span> Live mode only after typing SEND</div>
  </div>
 </div>""")
@@ -75,9 +77,19 @@ note, rest = lines[0], "\n".join(lines[2:]) if len(lines) > 2 else ""
 # mask the operator's own address; keep the content exactly as sent
 u, _ = gmail_credentials()
 rest = rest.replace(u, "your-gmail@gmail.com")
-body_html = esc(rest)
-for head in ("Candidate Details", "Role Reference", "Best regards,"):
-    body_html = body_html.replace(head, f"<b style='color:#fff'>{head}</b>")
+cut = rest.find("Role Reference")
+cols = [rest[:cut].rstrip(), rest[cut:]] if cut > 0 else [rest]
+
+
+def mark_up(txt):
+    h = esc(txt)
+    for head in ("Candidate Details", "Role Reference", "Best regards,"):
+        h = h.replace(head, f"<b style='color:#fff'>{head}</b>")
+    return re.sub(r"(The candidate is available[^\n]*)", r"<span style='color:#7ee787'>\1</span>", h)
+
+
+PRE = "flex:1;font:22px/1.42 -apple-system,Helvetica,Arial;white-space:pre-wrap;margin:0;color:#c9d1db"
+body_cols = "".join(f"<pre style='{PRE}'>{mark_up(c)}</pre>" for c in cols)
 mail = page_html(f"""
 <div class="card" style="width:1560px;top:40px;transform:translateX(-50%);padding:40px 56px 36px">
  <div style="display:flex;justify-content:space-between;align-items:center">
@@ -85,7 +97,7 @@ mail = page_html(f"""
  <div style="font-size:40px;font-weight:700;margin-top:26px">{esc(subject)}</div>
  <div class="muted" style="font-size:22px;margin-top:10px">{esc(note)}</div>
  <div style="display:flex;gap:44px;margin-top:22px">
-  <pre style="flex:1;font:21px/1.38 -apple-system,Helvetica,Arial;white-space:pre-wrap;margin:0;color:#c9d1db;max-height:600px;overflow:hidden">{body_html}</pre>
+  {body_cols}
  </div>
  <div style="margin-top:22px;display:flex;gap:16px">
   {''.join(f"<div style='padding:14px 22px;border-radius:12px;background:#1a222c;border:1px solid #2b3542;font-size:22px'>📎 {esc(f)}</div>" for f in files)}

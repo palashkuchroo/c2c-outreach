@@ -9,7 +9,7 @@
  },
  {
   "id": "pick",
-  "text": "Option one runs the full pipeline. We pick the candidate, here a sample Java developer. The search covers only posts from the last twenty-four hours in the United States, and removes bench, sales, hotlist, W2 and full-time posts."
+  "text": "Option one runs the full pipeline. We pick the candidate, a sample Java developer. The tool lists its search keywords, checks the Gmail login and finds the resume. It searches only the last twenty-four hours in the US, and removes bench, sales, hotlist, W2 and full-time posts."
  },
  {
   "id": "browser",
@@ -17,15 +17,15 @@
  },
  {
   "id": "extract",
-  "text": "For every post, it extracts the company, the job title, the recruiter's email and the key skills, and checks that the job is in the US. Bench marketing posts and roles that don't fit the candidate are filtered out."
+  "text": "Next, an AI model reads every post and pulls out the recruiter's name, company, job title, email and key skills. Each value is checked against the post itself, so nothing is invented. Non-US jobs, bench marketing posts and roles that don't fit are filtered out."
  },
  {
   "id": "send",
-  "text": "The final targets are saved to recruiters dot C S V. Now we send in test mode, so every email comes only to our own inbox, never to a recruiter."
+  "text": "The final targets are saved to recruiters dot C S V. Now we send in test mode, so every email comes only to our own inbox, never to a recruiter. Recruiters this candidate already applied to are skipped."
  },
  {
   "id": "tailor",
-  "text": "Before each email, Gemini AI tailors the resume to that job. Strict guards reject any skill, number, or job title the candidate does not really have."
+  "text": "Before each email, Gemini AI tailors the resume to that job, and strict guards reject any skill, number or job title the candidate does not really have. Each send is logged with the recruiter's name and a message ID."
  },
  {
   "id": "resume",
@@ -33,7 +33,7 @@
  },
  {
   "id": "email",
-  "text": "And here is the email that arrived. A clear subject, the candidate's details, the role reference, and the tailored resume attached."
+  "text": "And here is the email that arrived. A clear subject, the candidate's details, the role reference, an availability line, and the tailored resume attached."
  },
  {
   "id": "analytics",

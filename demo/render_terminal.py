@@ -45,7 +45,8 @@ with sync_playwright() as p:
             chunk += events[i][1]
             text = ansi.sub("", events[i][1])
             for key in ("Select an option", "Choice", "Sending mode", "Daily limit", "Searching", "Initializing Gmail",
-                        "Report saved", "Setup Check", "Tailored with", "Sent (test"):
+                        "Report saved", "Setup Check", "Tailored with", "Sent to", "Extracting recruiter",
+                        "Sending application", "Final targets", "Starting pipeline"):
                 if key in text:
                     marks.append([round(times[i], 2), key])
             i += 1

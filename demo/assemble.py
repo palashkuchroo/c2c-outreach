@@ -40,7 +40,7 @@ def video_clip(out, src, a, b, T, max_speed=8.0, frame=False):
     speed = min(max((b - a) / T, 1.0), max_speed)
     vf = f"setpts=(PTS-STARTPTS)/{speed:.4f},tpad=stop_mode=clone:stop_duration={T:.3f}"
     if frame:  # browser footage: inside a frame on the dark background
-        vf += f",scale=1600:900,pad=1920:1080:160:90:color={BG}"
+        vf += f",crop=iw:ih-66:0:66,scale=1600:818,pad=1920:1080:160:131:color={BG}"
     else:
         vf += ",scale=1920:1080"
     ff("-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", src, "-vf", vf + ",fps=30", "-t", f"{T:.3f}", *ENC, out)
@@ -65,8 +65,10 @@ s_menu = mark("Select an option", 1)
 s_after_validate = mark("Select an option", 2)
 s_search1 = mark("Searching", 1)
 s_mode = mark("Sending mode")
-s_gmail = mark("Initializing Gmail")
-s_sent2 = mark("Sent (test", 2)
+s_send = mark("Sending application")
+s_final = mark("Final targets")
+s_extract = mark("Extracting recruiter")
+s_sent2 = mark("Sent to", 2)
 s_report = mark("Report saved")
 
 plan = [
@@ -74,17 +76,17 @@ plan = [
     ("validate", "term", (max(0, s_menu - 1.5), s_after_validate + 0.3)),
     ("pick", "term", (s_after_validate - 0.2, s_search1 + 3.0)),
     ("browser", "browser", None),
-    ("extract", "term", (s_search1 + 3.0, s_search1 + 3.0 + 30.0)),
-    ("send", "term", (s_mode - 6.0, s_gmail + 1.5)),
-    ("tailor", "term", (s_gmail + 1.5, s_sent2 + 1.2)),
+    ("extract", "term", (s_extract - 1.0, s_extract + 34.0)),
+    ("send", "term", (s_final - 3.0, s_send + 1.5)),
+    ("tailor", "term", (s_send + 1.5, s_sent2 + 1.2)),
     ("resume", "still", os.path.join(A, "resume.png")),
     ("email", "still", os.path.join(A, "email.png")),
     ("analytics", "pan", os.path.join(A, "analytics_full.png")),
     ("end", "still", os.path.join(A, "end.png")),
 ]
 # browser: search + scrolling sped up, then the three-dots "Copy link to post" moments near real speed
-BROWSER_FAST = (6.0, 34.0)
-BROWSER_SLOW = (37.0, 43.0, 1.25)
+BROWSER_FAST = (5.0, 22.0)
+BROWSER_SLOW = (59.0, 69.5, 1.6)
 EXTRA = {"title": 0.6, "browser": 2.5}
 
 clips, starts, t = [], [], 0.0
@@ -107,7 +109,7 @@ for sid, kind, src in plan:
         video_clip(p2, BROWSER, a, b, t_slow, frame=True) if sp <= 1 else None
         if sp > 1:
             ff("-ss", f"{a}", "-to", f"{b}", "-i", BROWSER, "-vf",
-               f"setpts=(PTS-STARTPTS)/{sp},scale=1600:900,pad=1920:1080:160:90:color={BG},fps=30",
+               f"setpts=(PTS-STARTPTS)/{sp},crop=iw:ih-66:0:66,scale=1600:818,pad=1920:1080:160:131:color={BG},fps=30",
                "-t", f"{t_slow:.3f}", *ENC, p2)
         lst = out[:-4] + ".txt"
         open(lst, "w").write(f"file '{p1}'\nfile '{p2}'\n")
