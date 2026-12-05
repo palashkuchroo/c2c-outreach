@@ -21,7 +21,7 @@ const isLoggedOutUrl = (u) => /\/(login|checkpoint|authwall|uas\/login|signup)/.
 
 // Log in once; the session is kept in .session/ so later runs skip this.
 // If LinkedIn shows a 2FA code or a security check, solve it yourself in the window.
-export async function login(page, { email, password, waitMs = 180_000 } = {}) {
+export async function login(page, { email, password, waitMs = 300_000 } = {}) {
   await page.goto('https://www.linkedin.com/feed/', { waitUntil: 'domcontentloaded' });
   await sleep(2000);
   if (!isLoggedOutUrl(page.url()) && (await page.locator('nav, header').count())) {

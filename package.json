@@ -9,7 +9,9 @@
     "scrape": "node src/cli.js scrape",
     "mail": "node src/cli.js mail",
     "run": "node src/cli.js run",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "snippet": "node src/cli.js snippet",
+    "import": "node src/cli.js import"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

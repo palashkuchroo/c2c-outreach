@@ -17,7 +17,11 @@ async function doLogin() {
 }
 
 async function doScrape() {
-  const keywords = JSON.parse(fs.readFileSync('keywords.json', 'utf8'));
+  // --kw "Java Developer C2C" runs one keyword only (for tests)
+  const kwAt = rest.indexOf('--kw');
+  const keywords = kwAt >= 0 && rest[kwAt + 1]
+    ? [rest[kwAt + 1]]
+    : JSON.parse(fs.readFileSync('keywords.json', 'utf8'));
   const { ctx, page } = await openBrowser({ headless: env.HEADLESS === 'true' });
   try {
     if (!(await login(page, { email: env.LI_EMAIL, password: env.LI_PASSWORD }))) return;
@@ -39,6 +43,27 @@ async function doScrape() {
   }
 }
 
+// Manual path: print a DevTools script, then import what it copied.
+async function doSnippet() {
+  const { buildSnippet, searchUrl } = await import('./snippet.js');
+  const kwAt = rest.indexOf('--kw');
+  const kw = kwAt >= 0 ? rest[kwAt + 1] : 'Java Developer C2C';
+  fs.mkdirSync('out', { recursive: true });
+  fs.writeFileSync('out/console-snippet.js', buildSnippet({ scrolls: Number(env.MAX_SCROLLS || 2), keyword: kw }));
+  console.log(`1. Open:  ${searchUrl(kw)}\n2. Paste out/console-snippet.js into DevTools console (Cmd+Opt+J)\n3. npm run import`);
+}
+
+async function doImport() {
+  const { execSync } = await import('node:child_process');
+  const raw = rest[0] && fs.existsSync(rest[0]) ? fs.readFileSync(rest[0], 'utf8') : execSync('pbpaste').toString();
+  let posts;
+  try { posts = JSON.parse(raw); } catch { throw new Error('Clipboard is not the copied JSON. Run the console script again.'); }
+  const leads = posts.map(toLead).filter(Boolean);
+  const added = saveLeads(leads);
+  console.log(`${posts.length} posts → ${leads.length} US Java leads with email, ${added} new → data/leads.csv`);
+  for (const l of leads) console.log(`  • ${l.name || '?'} | ${l.emails.join(', ')} | ${l.role} | ${l.tags.join('/')}`);
+}
+
 const help = `
 c2c-outreach
 
@@ -55,6 +80,8 @@ const cmds = {
   scrape: doScrape,
   mail: () => sendAll({ send: flag('--send') }),
   run: async () => { await doScrape(); await sendAll({ send: flag('--send') }); },
+  snippet: doSnippet,
+  import: doImport,
   help: () => console.log(help),
 };
 
