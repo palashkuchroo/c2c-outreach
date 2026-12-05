@@ -4,6 +4,7 @@ Playwright scraper (spec 5.1): searches LinkedIn posts for each target role, scr
 expands "see more", extracts recruiter emails, applies the strict filters, copies the
 real post link through the three-dots menu, and saves rows to recruiters.csv.
 """
+import json
 import os
 import random
 import re
@@ -318,9 +319,85 @@ def copy_post_link(page, idx):
             pass
 
 
+# ---------------------------------------------------------------------------
+# Recruiter extraction with an AI API (as in the team demo: Groq first), checked against the post
+# ---------------------------------------------------------------------------
+AI_BATCH = 8
+EXTRACT_PROMPT = """You read LinkedIn posts written by US IT recruiters hiring for contract (C2C) roles.
+For every post return the recruiter details that are WRITTEN in that post. Never guess: unknown -> "" (or []).
+Fields:
+- name: the person posting / the recruiter to contact
+- company: the hiring or staffing company
+- job_title: the role being hired, short, as written in the post
+- email: the email address the post asks candidates to write to
+- skills: up to 5 key technologies or skills the post asks for
+Return JSON only: {"posts": [{"i": <number>, "name": "", "company": "", "job_title": "", "email": "", "skills": []}]}
+
+POSTS:
+"""
+WORD_RE = re.compile(r"[a-z0-9+#.]{2,}")
+
+
+def ai_extract_posts(posts, start_index=0):
+    """{post index: fields} from the AI, or {} when no AI key is set or every provider fails
+    (then the rule-based extractor does the whole job). Returns (fields, provider)."""
+    from resume_customizer import ai_available, ai_complete, parse_json
+    if not posts or not ai_available():
+        return {}, None
+    out, used = {}, None
+    for at in range(0, len(posts), AI_BATCH):
+        chunk = [{"i": start_index + at + k, "author": p.get("author", ""), "text": (p.get("text") or "")[:2500]}
+                 for k, p in enumerate(posts[at:at + AI_BATCH])]
+        text, provider = ai_complete(EXTRACT_PROMPT + json.dumps(chunk, ensure_ascii=False), json_mode=True,
+                                     order=("groq", "gemini", "openrouter"))
+        data = parse_json(text)
+        items = data.get("posts") if isinstance(data, dict) else None
+        if not isinstance(items, list):
+            log("Extractor", f"⚠️ Invalid JSON for posts {chunk[0]['i'] + 1}-{chunk[-1]['i'] + 1}, using defaults")
+            continue
+        used = used or provider
+        for it in items:
+            if isinstance(it, dict) and isinstance(it.get("i"), int):
+                out[it["i"]] = it
+    return out, used
+
+
+def _in_text(value, text, share=1.0):
+    """True when (a share of) the value's words are really written in the post."""
+    words = WORD_RE.findall(str(value or "").lower())
+    if not words:
+        return False
+    low = (text or "").lower()
+    return sum(w in low for w in words) >= share * len(words)
+
+
+def merge_ai_fields(post, ai, emails, rule_email, rule_title, rule_company, rule_skills):
+    """AI fields are used only when the post backs them up; otherwise the rule-based value stays.
+    So the AI can tidy up a title or find the name, but never invent an email, company or skill."""
+    text = post.get("text", "")
+    ai = ai or {}
+    s = lambda k: (ai.get(k) or "").strip() if isinstance(ai.get(k), str) else ""
+    email = s("email").lower()
+    email = email if email in emails else rule_email
+    author = post.get("author") or name_from_profile(post.get("profileUrl", ""))
+    name = s("name")
+    if not (name and len(name) <= 60 and (_in_text(name, text) or _in_text(name, author))):
+        name = author
+    company = s("company")
+    if not (company and len(company) <= 80 and _in_text(company, text + " " + (email or ""), 0.6)):
+        company = rule_company
+    title = s("job_title")
+    if not (title and len(title) <= 120 and _in_text(title, text, 0.7)):
+        title = rule_title
+    skills = [k.strip() for k in ai.get("skills", []) if isinstance(k, str) and k.strip() and len(k) <= 40
+              and _in_text(k, text)][:5] if isinstance(ai.get("skills"), list) else []
+    return {"name": name, "company": company, "job_title": title, "email": email, "skills": skills or rule_skills}
+
+
 def scrape_role(page, role, exclusions, scrolls=SCROLLS):
     query = build_query(role, exclusions)
-    log("Scraper", f"Searching: {query}")
+    log("Scraper", f"Searching for: '{query}'")
+    log("Scraper", "Opening search URL...")
     page.goto(search_url(query), wait_until="domcontentloaded", timeout=60000)
     if re.search(r"/(login|checkpoint|authwall|signup|uas/login)", page.url):
         raise RuntimeError("LinkedIn session expired. Run option 2 (Setup/Test LinkedIn Login Session).")
@@ -342,6 +419,7 @@ def scrape_role(page, role, exclusions, scrolls=SCROLLS):
         posts[_post_key(p)] = p
     unique = list(posts.values())
     log("Scraper", f"After dedup: {len(unique)} unique posts")
+    log("Scraper", f"Found {len(unique)} posts")
     return unique
 
 
@@ -349,17 +427,26 @@ def process_posts(page, posts, role, candidate_key, start_no, total, seen_emails
     """Extract + filter. Returns (records, counters)."""
     records = []
     stats = {"with_email": 0, "excluded": 0, "mismatched": 0, "non_us": 0, "bench": 0, "dups": 0}
+    from resume_customizer import ai_available
+    if start_no == 1:
+        log("Extractor", "[4] Extracting recruiter info with AI..." if ai_available()
+            else "[4] Extracting recruiter info (no AI key in .env: rule-based)...")
+    ai_fields, provider = ai_extract_posts(posts, start_index=start_no - 1)
+    log("Extractor", f"Processing {len(posts)} posts" + (f" with {provider.title()} AI" if provider else "") + "...")
     for n, post in enumerate(posts, start=start_no):
         text = post.get("text", "")
         emails = extract_emails(text, post.get("mailtos"))
-        email = pick_recruiter_email(emails, post.get("mailtos"))
-        title = detect_job_title(text)
+        rule_email = pick_recruiter_email(emails, post.get("mailtos"))
+        info = merge_ai_fields(post, ai_fields.get(n - 1), emails, rule_email, detect_job_title(text),
+                               company_from(rule_email, post.get("headline", "")), extract_jd_keywords(text, top=5))
+        email, title = info["email"], info["job_title"]
         us = is_usa_job(text)
         log("Extractor", f"Post {n}/{total}")
-        log("Extractor", f"Company: {company_from(email, post.get('headline', '')) or '-'}")
+        log("Extractor", f"Name: {info['name'] or '-'}")
+        log("Extractor", f"Company: {info['company'] or '-'}")
         log("Extractor", f"Job: {title or '-'}")
         log("Extractor", f"Email: {email or '-'}")
-        log("Extractor", f"Skills: {extract_jd_keywords(text, top=5)}")
+        log("Extractor", f"Skills: {info['skills']}")
         log("Extractor", f"US-based: {us}")
         if not email:
             stats["excluded"] += 1
@@ -394,7 +481,7 @@ def process_posts(page, posts, role, candidate_key, start_no, total, seen_emails
             log("Filter", f"Mismatched role ({reason})")
         seen_emails.add(email)
         records.append({
-            "recruiter_name": post.get("author") or name_from_profile(post.get("profileUrl", "")),
+            "recruiter_name": info["name"],
             "recruiter_email": email,
             "role": role,
             "post_url": post_url,
@@ -426,6 +513,8 @@ def scrape_for_candidate(candidate_key, headless=True, page=None):
             totals[k] += stats[k]
         all_records.extend(records)
         time.sleep(random.uniform(4, 8))
+    log("Scraper", f"Total posts scraped: {totals['posts']}")
+    log("Extractor", f"Done processing {totals['posts']} posts")
     added_rows = db.add_recruiters(all_records)
     already = len(all_records) - len(added_rows)
     targets = sum(1 for r in added_rows if r["email_sent_status"] == db.STATUS_PENDING)
