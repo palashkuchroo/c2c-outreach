@@ -2,29 +2,32 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 
-const SESSION_DIR = path.resolve('.session');
+// Own Chrome profile for the bot, separate from your normal Chrome. Login is kept here.
+const PROFILE_DIR = path.resolve('.chrome-profile');
 const OUT = path.resolve('out');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const jitter = (a, b) => sleep(a + Math.random() * (b - a));
+const HAS_CHROME = fs.existsSync('/Applications/Google Chrome.app');
 
 export async function openBrowser({ headless = false } = {}) {
-  const ctx = await chromium.launchPersistentContext(SESSION_DIR, {
+  const ctx = await chromium.launchPersistentContext(PROFILE_DIR, {
     headless,
-    channel: process.env.BROWSER_CHANNEL || undefined, // e.g. "chrome"
+    // real Chrome when installed; BROWSER_CHANNEL=chromium forces the bundled one
+    channel: process.env.BROWSER_CHANNEL === 'chromium' ? undefined : (process.env.BROWSER_CHANNEL || (HAS_CHROME ? 'chrome' : undefined)),
     viewport: { width: 1280, height: 900 },
   });
   const page = ctx.pages()[0] || (await ctx.newPage());
   return { ctx, page };
 }
 
-const isLoggedOutUrl = (u) => /\/(login|checkpoint|authwall|uas\/login|signup)/.test(u);
+const onFeed = (u) => /linkedin\.com\/feed/.test(u);
 
-// Log in once; the session is kept in .session/ so later runs skip this.
-// If LinkedIn shows a 2FA code or a security check, solve it yourself in the window.
-export async function login(page, { email, password, waitMs = 300_000 } = {}) {
+// Log in once; the session is kept in .chrome-profile/ so later runs skip this.
+// Password, 2FA and the phone "Yes" are done by you in the window. Nothing is bypassed.
+export async function login(page, { email, password, waitMs = 15 * 60_000 } = {}) {
   await page.goto('https://www.linkedin.com/feed/', { waitUntil: 'domcontentloaded' });
-  await sleep(2000);
-  if (!isLoggedOutUrl(page.url()) && (await page.locator('nav, header').count())) {
+  await sleep(3000);
+  if (onFeed(page.url())) {
     console.log('✓ already logged in');
     return true;
   }
@@ -34,12 +37,12 @@ export async function login(page, { email, password, waitMs = 300_000 } = {}) {
     await page.fill('#password', password);
     await page.click('button[type="submit"]');
   } else {
-    console.log('No LI_EMAIL / LI_PASSWORD in .env. Log in by hand in the browser window.');
+    console.log('Log in by hand in the Chrome window (tick "Recognize this device" if asked).');
   }
-  console.log('Waiting for the feed (finish any 2FA / check in the window)...');
+  console.log(`Waiting up to ${Math.round(waitMs / 60000)} min for the feed...`);
   try {
-    await page.waitForURL(/linkedin\.com\/feed/, { timeout: waitMs });
-    console.log('✓ logged in');
+    await page.waitForURL(onFeed, { timeout: waitMs });
+    console.log('✓ logged in, session saved');
     return true;
   } catch {
     console.log('✗ login not finished in time. Run `npm run login` again.');
@@ -141,7 +144,7 @@ async function expandSeeMore(page) {
 
 export async function searchPosts(page, keyword, { maxScrolls = 8 } = {}) {
   await page.goto(searchUrl(keyword), { waitUntil: 'domcontentloaded' });
-  if (isLoggedOutUrl(page.url())) throw new Error('Logged out. Run `npm run login`.');
+  if (/\/(login|checkpoint|authwall|signup)/.test(page.url()) || page.url() === 'https://www.linkedin.com/') throw new Error('Logged out. Run `npm run login`.');
   await jitter(3000, 5000);
 
   const byKey = new Map();
