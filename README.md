@@ -10,7 +10,7 @@ python -m venv .venv
 pip install -r requirements.txt
 playwright install
 copy .env.example .env            # fill Gmail App Password, AI keys, LinkedIn
-python main.py
+python main.py                    # macOS shortcut: ./run.sh
 ```
 
 First run: option **2** (log in once in the browser window; session.json is saved).
