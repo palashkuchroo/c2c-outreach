@@ -105,8 +105,8 @@ def init_banner():
 def action_login():
     from linkedin_login import login, session_is_valid
     if os.path.exists(db.SESSION_FILE):
-        log("Login", "Testing existing session.json (headless)...")
-        if session_is_valid(headless=True):
+        log("Login", "Testing existing session.json...")
+        if session_is_valid(headless=headless()):
             log("Login", "[green]Session is valid.[/green]")
             if Prompt.ask("Log in again anyway?", choices=["y", "n"], default="n") == "n":
                 return True
