@@ -37,12 +37,13 @@ export function buildQueue({ sinceHours = 24, cap = 40 } = {}) {
   const queue = [];
   const taken = new Set();
   const leads = loadLeads().filter((l) => Date.parse(l.foundAt) >= since).reverse();
+  const FREE = /@(gmail|yahoo|outlook|hotmail|icloud|aol|proton)\./i;
   for (const lead of leads) {
-    for (const to of lead.emails) {
-      if (sent[to] || suppress.has(to) || taken.has(to)) continue;
-      taken.add(to);
-      queue.push({ to, lead });
-    }
+    // one mail per person: skip if any of their addresses was mailed or blocked
+    if (lead.emails.some((e) => sent[e] || suppress.has(e) || taken.has(e))) continue;
+    const to = [...lead.emails].sort((a, b) => FREE.test(a) - FREE.test(b))[0]; // company mail first
+    lead.emails.forEach((e) => taken.add(e));
+    queue.push({ to, lead });
   }
   return queue.slice(0, cap);
 }
