@@ -170,6 +170,15 @@ def resume_text(path):
         return ""
 
 
+def availability_line(client):
+    """Closing line from the demo. Says "immediate interview" only when the candidate really is immediate."""
+    avail = str(client.get("availability", "")).strip()
+    when = ("for an immediate interview" if avail.lower() in ("immediate", "immediately", "asap", "now")
+            else f"for interviews ({avail})" if avail else "for interviews")
+    return (f"The candidate is available {when}. Please feel free to reach out if you require any "
+            "additional information.")
+
+
 def build_body(row, client, job_title, candidate_resume_text=""):
     hook = build_hook(hook_keywords(row.get("job_description", ""), candidate_resume_text))
     lines = [
@@ -188,11 +197,13 @@ def build_body(row, client, job_title, candidate_resume_text=""):
         f"Work Authorization: {client['work_auth']}",
         f"Availability: {client['availability']}",
         f"Total Experience: {client['experience']}",
-        f"Expected rate: {client.get('expected_rate', 'C2C Only (discuss with employer)')}",
+        f"Expected Rate: {client.get('expected_rate', 'C2C Only (discuss with employer)')}",
         "",
         "Role Reference",
         f"Job Title: {job_title}",
         f"LinkedIn Post URL: {row.get('post_url', '')}",
+        "",
+        availability_line(client),
         "",
         "Best regards,",
         client["name"],
@@ -300,7 +311,8 @@ def customize_resume(candidate_key, client, job_description):
         custom = client.get("custom_customizer")
         if custom:
             module = importlib.import_module(custom)
-            return module.customize(original, job_description, db.SCRATCH_DIR) or original
+            return module.customize(original, job_description, db.SCRATCH_DIR, candidate_name=client["name"]) \
+                or original
         from resume_customizer import customize_resume as default_customizer
         return default_customizer(original, job_description, client["name"])
     except Exception as e:  # noqa: BLE001 - outreach still goes out with the original resume
@@ -311,15 +323,16 @@ def customize_resume(candidate_key, client, job_description):
 # ---------------------------------------------------------------------------
 # Outreach run
 # ---------------------------------------------------------------------------
-def eligible_records(candidate_key, client):
-    """Rows for this candidate's roles that are not mismatched and not yet sent by this candidate."""
+def eligible_records(candidate_key, client, verbose=False):
+    """Rows for this candidate's roles that are not mismatched and not yet sent by this candidate.
+    verbose=True logs every recruiter skipped because this candidate already applied to them."""
     from client_config import CANDIDATE_ROLES
     roles = {r.lower() for r in CANDIDATE_ROLES[candidate_key]["search_roles"]}
     df = db.load_recruiters()
     history = db.load_history()
     operator, _ = gmail_credentials()
     blocked = {db.norm_email(client["email"]), db.norm_email(operator)}
-    out = []
+    out, skipped = [], set()
     for _, row in df.iterrows():
         email = db.norm_email(row["recruiter_email"])
         if not email or email in blocked:
@@ -327,6 +340,9 @@ def eligible_records(candidate_key, client):
         if row["role"].lower() not in roles or row["email_sent_status"] == db.STATUS_MISMATCHED:
             continue
         if db.already_contacted(history, email, client["name"]):
+            if verbose and email not in skipped:
+                skipped.add(email)
+                log("Filter", f"Already applied to {email}, skipping")
             continue
         if any(db.norm_email(o["recruiter_email"]) == email for o in out):
             continue
@@ -338,7 +354,7 @@ def send_outreach(candidate_key, mode="test", daily_limit=50, records=None):
     """Sends to eligible recruiters for one candidate. Returns {'sent': n, 'failed': n, 'skipped': n}."""
     from client_config import CLIENTS, TEAM_LEAD_EMAIL, ADMIN_EMAIL
     client = CLIENTS[candidate_key]
-    records = eligible_records(candidate_key, client) if records is None else records
+    records = eligible_records(candidate_key, client, verbose=True) if records is None else records
     live = mode == "live"
     history = db.load_history()
     room = max(int(daily_limit) - db.sent_today_count(history), 0) if live else int(daily_limit)
@@ -361,20 +377,25 @@ def send_outreach(candidate_key, mode="test", daily_limit=50, records=None):
             bcc = [ADMIN_EMAIL] if ADMIN_EMAIL else []
             log("Gmail", f"{i}/{len(records)} {to} | {subject}")
             attachment = customize_resume(candidate_key, client, row.get("job_description", ""))
+            attach_name = attachment_filename(client["name"], attachment)
+            log("Resume", f"Attachment name: {attach_name}")
+            if cc:
+                log("CC", f"cc: {', '.join(cc)}" + (" (test mode: not sent)" if not live else ""))
             if live:
-                msg = build_message(operator, to, subject, body, attachment,
-                                    attachment_filename(client["name"], attachment), cc, bcc,
+                msg = build_message(operator, to, subject, body, attachment, attach_name, cc, bcc,
                                     sender_name=client["name"])
             else:
                 note = (f"[TEST MODE] Live mode would send this to {to}"
                         f"{' | CC ' + ', '.join(cc) if cc else ''}{' | BCC ' + ', '.join(bcc) if bcc else ''}\n\n")
                 msg = build_message(operator or "test@localhost", operator or "test@localhost", "[TEST] " + subject,
-                                    note + body, attachment, attachment_filename(client["name"], attachment),
-                                    sender_name=client["name"])
+                                    note + body, attachment, attach_name, sender_name=client["name"])
             try:
                 message_id = send_message(server, msg)
                 result["sent"] += 1
-                log("Gmail", "[green]Sent[/green]" + ("" if live else " (test copy to operator)"))
+                who = row.get("recruiter_name", "") or to
+                short_id = str(message_id).strip("<>").split("@")[0]
+                log("Gmail", f"[green]Sent to {who} | {to} | ID: {short_id}[/green]"
+                    + ("" if live else " (test copy to operator)"))
                 if live:
                     db.append_history({
                         "recruiter_name": row.get("recruiter_name", ""), "recruiter_email": to,
@@ -399,6 +420,7 @@ def send_outreach(candidate_key, mode="test", daily_limit=50, records=None):
                 if isinstance(e, smtplib.SMTPServerDisconnected):
                     server = connect_smtp()
             if i < len(records):
+                log("Gmail", f"Waiting {SEND_DELAY_SECONDS}s before next send...")
                 time.sleep(SEND_DELAY_SECONDS)
     finally:
         try:
