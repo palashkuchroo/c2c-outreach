@@ -112,21 +112,51 @@ def greeting_name(recruiter_name):
     return first[0].upper() + first[1:].lower() if first.isupper() or first.islower() else first
 
 
+TITLE_CUT_RE = re.compile(r"\s+(?:with|who|having|for\s+(?:our|a|an|the)|in\s+(?:our|a)|needed|required|"
+                          r"to\s+join|location|loc)\b.*$|\s*[|•].*$|[.!?;](\s.*)?$", re.I)
+
+
+def clean_title(title):
+    """'Java Backend Developer with React and AI skills.' -> 'Java Backend Developer'"""
+    t = re.sub(r"\s+", " ", title or "").strip(" -:–|")
+    t = TITLE_CUT_RE.sub("", t).strip(" -:–|,")
+    if len(t) > 70:
+        t = t[:70].rsplit(" ", 1)[0].strip(" -:–|,")
+    return t
+
+
 def job_title_for(row):
     from linkedin_scraper import detect_job_title
-    title = detect_job_title(row.get("job_description", "")) or row.get("role", "")
-    title = re.sub(r"\s+", " ", title).strip(" -:–|")
-    if len(title) > 90:
-        title = title[:90].rsplit(" ", 1)[0]
-    return title or row.get("role", "")
+    title = clean_title(detect_job_title(row.get("job_description", "")))
+    return title if len(title) >= 4 else row.get("role", "")
 
 
 def build_subject(job_title, candidate_name):
     return f"Submission: {job_title} - {candidate_name}".replace("\n", " ").strip()
 
 
-def build_body(row, client, job_title):
-    hook = build_hook(extract_jd_keywords(row.get("job_description", ""), top=3))
+def hook_keywords(job_description, resume_text):
+    """Top JD keywords the candidate really has (in the resume). Never claims a skill they lack."""
+    have = set(jd_keyword_hits(resume_text or ""))
+    return [k for k in extract_jd_keywords(job_description, top=len(JD_KEYWORDS)) if k in have][:3]
+
+
+def resume_text(path):
+    try:
+        if not path:
+            return ""
+        if path.lower().endswith(".pdf"):
+            from pypdf import PdfReader
+            return "\n".join(page.extract_text() or "" for page in PdfReader(path).pages)
+        from docx import Document
+        from resume_customizer import _iter_paragraphs
+        return "\n".join(p.text for p in _iter_paragraphs(Document(path)))
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def build_body(row, client, job_title, candidate_resume_text=""):
+    hook = build_hook(hook_keywords(row.get("job_description", ""), candidate_resume_text))
     lines = [
         f"Dear {greeting_name(row.get('recruiter_name', ''))},",
         "",
@@ -304,13 +334,14 @@ def send_outreach(candidate_key, mode="test", daily_limit=50, records=None):
         return result
 
     operator, _ = gmail_credentials()
+    cv_text = resume_text(resume_path_for(client))
     server = connect_smtp()
     try:
         for i, row in enumerate(records, 1):
             to = db.norm_email(row["recruiter_email"])
             job_title = job_title_for(row)
             subject = build_subject(job_title, client["name"])
-            body = build_body(row, client, job_title)
+            body = build_body(row, client, job_title, cv_text)
             cc = [e for e in (client["email"], TEAM_LEAD_EMAIL) if e]
             bcc = [ADMIN_EMAIL] if ADMIN_EMAIL else []
             log("Gmail", f"{i}/{len(records)} {to} | {subject}")

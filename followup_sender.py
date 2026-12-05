@@ -14,22 +14,10 @@ import db
 from db import log
 from gmail_sender import (build_message, connect_smtp, send_message, gmail_credentials, resume_path_for,
                           attachment_filename, greeting_name, job_title_for, extract_jd_keywords, build_hook,
-                          jd_keyword_hits, SEND_DELAY_SECONDS)
+                          jd_keyword_hits, resume_text, SEND_DELAY_SECONDS)
 from resume_customizer import ai_complete
 
 DEFAULT_DAYS = 7
-
-
-def resume_text(path):
-    try:
-        if path.lower().endswith(".pdf"):
-            from pypdf import PdfReader
-            return "\n".join(page.extract_text() or "" for page in PdfReader(path).pages)
-        from docx import Document
-        from resume_customizer import _iter_paragraphs
-        return "\n".join(p.text for p in _iter_paragraphs(Document(path)))
-    except Exception:  # noqa: BLE001
-        return ""
 
 
 def eligible_followups(history, days=DEFAULT_DAYS, now=None):

@@ -117,6 +117,16 @@ class TestEmailBuild(unittest.TestCase):
         self.assertIn("align well", gs.build_hook([]))
         self.assertGreaterEqual(len(gs.JD_KEYWORDS), 60)
 
+    def test_clean_title(self):
+        self.assertEqual(gs.clean_title("Java Backend Developer with React and Strong AI Tools and Agentic AI skills."),
+                         "Java Backend Developer")
+        self.assertEqual(gs.clean_title("Senior Java Developer - Commercial P&C / MGA"),
+                         "Senior Java Developer - Commercial P&C / MGA")
+        self.assertEqual(gs.clean_title("Java Lead | Dallas, TX"), "Java Lead")
+        self.assertEqual(gs.clean_title("Java Developer / F2F Required"), "Java Developer / F2F")
+        self.assertEqual(gs.job_title_for({"job_description": "nothing useful", "role": "Java Developer"}),
+                         "Java Developer")
+
     def test_greeting(self):
         self.assertEqual(gs.greeting_name("JAN SHAREEF"), "Jan")
         self.assertEqual(gs.greeting_name("Neel war"), "Neel")
@@ -129,7 +139,11 @@ class TestEmailBuild(unittest.TestCase):
                "post_url": "https://www.linkedin.com/posts/x"}
         title = gs.job_title_for(row)
         self.assertEqual(gs.build_subject(title, "Jane Doe"), "Submission: Senior Java Developer - Jane Doe")
-        body = gs.build_body(row, CLIENT, title)
+        cv = gs.resume_text(os.path.join(ROOT, "clients", "jane_doe_resume.docx"))
+        body = gs.build_body(row, CLIENT, title, cv)
+        self.assertNotIn("Kafka", body)  # in the JD, not in the resume: never claimed
+        self.assertIn("Spring Boot", body)
+        self.assertIn("align well", gs.build_body(row, CLIENT, title, ""))  # no resume text: no claims
         for text in ("Dear John,", "Candidate Details", "Name: Jane Doe", "Work Authorization: H1B",
                      "Open to Relocate: Yes", "Total Experience: 5+ Years", "Role Reference",
                      "Job Title: Senior Java Developer", "LinkedIn Post URL: https://www.linkedin.com/posts/x",
