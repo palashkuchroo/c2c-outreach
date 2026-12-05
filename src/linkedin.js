@@ -61,16 +61,24 @@ export function searchUrl(keyword) {
 // Must stay self-contained: it is also pasted into DevTools by src/snippet.js.
 function readPostsInPage() {
   const KNOWN = '[data-urn*="urn:li:activity"], [data-id*="urn:li:activity"], div.feed-shared-update-v2, [data-view-name="feed-full-update"]';
-  const URN_RE = /urn:li:(?:activity|ugcPost|share):\d+/;
+  // plain or URL-encoded (2025+ layout puts it in ?highlightedUpdateUrn=urn%3Ali%3Aactivity%3A...)
+  const URN_RE = /urn(?:%3A|:)li(?:%3A|:)(activity|ugcPost|share)(?:%3A|:)(\d+)/;
   let cards = [...new Set(document.querySelectorAll(KNOWN))]
     .filter((c) => !c.parentElement?.closest(KNOWN)); // skip reshares nested in a card
 
   if (!cards.length) {
-    // New layout with hashed class names: every post has one Like button.
+    // 2025+ search layout: each post is a role=listitem with Comment/Repost buttons.
+    cards = [...document.querySelectorAll('[role="listitem"]')]
+      .filter((li) => li.querySelector('button[aria-label="Comment"], button[aria-label="Repost"]'))
+      .filter((li) => !li.parentElement?.closest('[role="listitem"]'));
+  }
+
+  if (!cards.length) {
+    // Other hashed-class layouts: every post has one Like button.
     // Climb from each Like button until the parent would hold a second one.
     const likes = new Set([...document.querySelectorAll('button')].filter((b) => {
       const label = (b.getAttribute('aria-label') || '').trim();
-      return /^(react )?like\b/i.test(label) || /^like$/i.test((b.innerText || '').trim());
+      return /^((react )?like\b|reaction button state)/i.test(label) || /^like$/i.test((b.innerText || '').trim());
     }));
     const found = new Set();
     for (const b of likes) {
@@ -87,7 +95,11 @@ function readPostsInPage() {
 
   const posts = [];
   for (const card of cards) {
-    const urn = card.outerHTML.match(URN_RE)?.[0];
+    const um = card.outerHTML.match(URN_RE);
+    const urn = um ? `urn:li:${um[1]}:${um[2]}` : '';
+    // "Open control menu for post by Jane Doe" holds the clean author name
+    const menu = card.querySelector('button[aria-label^="Open control menu for post by "]');
+    const menuName = menu ? menu.getAttribute('aria-label').replace('Open control menu for post by ', '').trim() : '';
     const actor = card.querySelector('a[href*="/in/"], a[href*="/company/"]');
     const nameEl = card.querySelector('.update-components-actor__title span[aria-hidden="true"], .update-components-actor__name span[aria-hidden="true"], .feed-shared-actor__name');
     const headEl = card.querySelector('.update-components-actor__description, .feed-shared-actor__description');
@@ -99,7 +111,7 @@ function readPostsInPage() {
     posts.push({
       urn,
       postUrl: urn ? `https://www.linkedin.com/feed/update/${urn}/` : '',
-      author: (nameEl?.innerText || actor?.innerText || lines[0] || '').split('\n').map((l) => l.trim()).filter(Boolean)[0] || '',
+      author: (menuName || nameEl?.innerText || actor?.innerText || lines[0] || '').split('\n').map((l) => l.trim()).filter(Boolean)[0] || '',
       headline: (headEl?.innerText || '').split('\n')[0].trim(),
       profileUrl: actor ? actor.href.split('?')[0] : '',
       postedAgo: (timeEl?.innerText || lines.find((l) => /^\d+[smhdw]\b/.test(l)) || '').split('•')[0].trim(),

@@ -57,3 +57,25 @@ test('falls back to Like buttons on the new layout', async () => {
   assert.deepEqual(lead.emails, ['neel@staffingfirm.test']);
   assert.equal(toLead(posts[1]), null);
 });
+
+// 2025+ search layout: role=listitem cards, encoded URN in a group link, author in the menu label.
+const LIST_HTML = `<main><div role="list">
+<div role="listitem"><div>Feed post</div>
+  <a href="https://www.linkedin.com/groups/1/?highlightedUpdateUrn=urn%3Ali%3Aactivity%3A7534856438079389696">Java Group</a>
+  <a href="https://www.linkedin.com/in/test-rec/">Test Rec Premium</a><span>3h •</span>
+  <p>Java Developer W2, Austin, TX. Email <a href="mailto:rec@staffco.com">rec@staffco.com</a></p>
+  <button aria-label="Open control menu for post by Test Rec"></button>
+  <button aria-label="Reaction button state: no reaction"></button><button aria-label="Comment"></button>
+</div></div></main>`;
+
+test('reads the listitem search layout', async () => {
+  const b = await chromium.launch();
+  const p = await b.newPage();
+  await p.setContent(LIST_HTML);
+  const [post] = await p.evaluate(readPostsInPage);
+  await b.close();
+  assert.equal(post.author, 'Test Rec');
+  assert.equal(post.postUrl, 'https://www.linkedin.com/feed/update/urn:li:activity:7534856438079389696/');
+  assert.equal(post.postedAgo, '3h');
+  assert.deepEqual(toLead(post).emails, ['rec@staffco.com']);
+});
