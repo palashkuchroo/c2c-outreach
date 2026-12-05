@@ -2,8 +2,7 @@ Subject: {{subject_role}} - Available consultant ({{tags}})
 
 Hi {{first_name}},
 
-Saw your post on LinkedIn about {{subject_role}}:
-{{post_url}}
+Saw your LinkedIn post about the {{subject_role}} role.
 
 We have a Java consultant available for {{tags}} roles in the US.
 Happy to share the resume and rate. Please let me know a good time to talk.
