@@ -62,7 +62,7 @@ test('falls back to Like buttons on the new layout', async () => {
 const LIST_HTML = `<main><div role="list">
 <div role="listitem"><div>Feed post</div>
   <a href="https://www.linkedin.com/groups/1/?highlightedUpdateUrn=urn%3Ali%3Aactivity%3A7534856438079389696">Java Group</a>
-  <a href="https://www.linkedin.com/in/test-rec/">Test Rec Premium</a><span>3h •</span>
+  <div><a href="https://www.linkedin.com/in/test-rec/">Test Rec Premium</a></div><div>3h •</div>
   <p>Java Developer W2, Austin, TX. Email <a href="mailto:rec@staffco.com">rec@staffco.com</a></p>
   <button aria-label="Open control menu for post by Test Rec"></button>
   <button aria-label="Reaction button state: no reaction"></button><button aria-label="Comment"></button>
