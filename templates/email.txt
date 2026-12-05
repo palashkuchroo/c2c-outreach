@@ -1,0 +1,16 @@
+Subject: {{subject_role}} - Available consultant ({{tags}})
+
+Hi {{first_name}},
+
+Saw your post on LinkedIn about {{subject_role}}:
+{{post_url}}
+
+We have a Java consultant available for {{tags}} roles in the US.
+Happy to share the resume and rate. Please let me know a good time to talk.
+
+Thanks,
+{{from_name}}
+{{from_email}}
+
+---
+Not relevant? Reply "remove" and I will not mail again.

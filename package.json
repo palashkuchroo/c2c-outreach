@@ -1,0 +1,19 @@
+{
+  "name": "c2c-outreach",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "LinkedIn C2C/W2 post finder + recruiter mailer",
+  "scripts": {
+    "login": "node src/cli.js login",
+    "scrape": "node src/cli.js scrape",
+    "mail": "node src/cli.js mail",
+    "run": "node src/cli.js run",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "nodemailer": "^10.6.3",
+    "playwright": "^1.65.2"
+  }
+}
