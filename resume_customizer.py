@@ -184,11 +184,11 @@ NUM_RE = re.compile(r"\d+(?:[.,]\d+)?")
 HEADER_LINE_RE = re.compile(r"\b(19|20)\d{2}\b|\bpresent\b|\bcurrent\b", re.I)
 
 
-def _section_of(text):
+def _section_of(text, section_res=None):
     t = re.sub(r"[:\-–|]+$", "", text.strip()).strip()
     if not t or len(t) > 50:
         return None
-    for name, rx in SECTION_RES:
+    for name, rx in (section_res or SECTION_RES):
         if rx.match(t):
             return name
     return None
@@ -216,12 +216,14 @@ def _unsafe(p):
     return bool(p._p.xpath(".//w:hyperlink | .//w:drawing | .//w:fldSimple | .//w:instrText | .//w:pict"))
 
 
-def extract_structure(doc):
+def extract_structure(doc, section_res=None):
+    """section_res: optional [(section, regex)] list for a resume with its own heading names
+    (used by client-specific customizers, spec 8.2)."""
     sections = {"summary": [], "experience": [], "skills": []}
     current = None
     for p in _iter_paragraphs(doc):
         text = p.text.strip()
-        sec = _section_of(text)
+        sec = _section_of(text, section_res)
         if sec:
             current = sec
             continue
@@ -423,7 +425,7 @@ INPUT:
 """
 
 
-def customize_resume(resume_path, job_description, candidate_name, out_dir=None):
+def customize_resume(resume_path, job_description, candidate_name, out_dir=None, section_res=None):
     """Returns the path of the file to attach (PDF when conversion works, else DOCX)."""
     out_dir = out_dir or db.SCRATCH_DIR
     os.makedirs(out_dir, exist_ok=True)
@@ -442,7 +444,7 @@ def customize_resume(resume_path, job_description, candidate_name, out_dir=None)
         docx_path = resume_path
 
     doc = Document(docx_path)
-    sections = extract_structure(doc)
+    sections = extract_structure(doc, section_res)
     resume_text = "\n".join(p.text for p in _iter_paragraphs(doc))
     resume_techs = _techs(resume_text)
     jd_techs = _techs(job_description)
