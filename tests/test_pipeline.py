@@ -478,7 +478,8 @@ class TestScraperDOM(TempDB):
             self.assertEqual(len(posts), 3)
             self.assertEqual(posts[0]["author"], "Test Rec")
             self.assertEqual(posts[0]["urn"], "urn:li:activity:7534856438079389696")
-            records, stats = ls.process_posts(page, posts, "Java Developer", CAND, 1, 3, set())
+            with mock.patch("resume_customizer.ai_available", return_value=False):
+                records, stats = ls.process_posts(page, posts, "Java Developer", CAND, 1, 3, set())
             b.close()
         self.assertEqual(len(records), 1)
         r = records[0]
@@ -501,6 +502,79 @@ class TestScraperDOM(TempDB):
             b.close()
         self.assertEqual(len(posts), 12)
         self.assertGreaterEqual(sum(1 for x in posts if ls.extract_emails(x["text"], x["mailtos"])), 8)
+
+
+class TestAIExtraction(unittest.TestCase):
+    POST = {"author": "John Smith", "profileUrl": "https://www.linkedin.com/in/john-smith/", "text": JAVA_POST}
+
+    def merge(self, ai):
+        emails = ls.extract_emails(JAVA_POST)
+        return ls.merge_ai_fields(self.POST, ai, emails, emails[0], "Java Developer", "Acmestaffing", ["java"])
+
+    def test_ai_values_used_when_post_backs_them(self):
+        info = self.merge({"name": "John Smith", "company": "Acme Staffing", "job_title": "Senior Java Developer",
+                           "email": "John.Smith@AcmeStaffing.com", "skills": ["Spring Boot", "Kafka"]})
+        self.assertEqual(info, {"name": "John Smith", "company": "Acme Staffing", "job_title": "Senior Java Developer",
+                                "email": "john.smith@acmestaffing.com", "skills": ["Spring Boot", "Kafka"]})
+
+    def test_invented_values_rejected(self):
+        info = self.merge({"name": "Mary Jones", "company": "Globex Corp", "job_title": "Python Architect",
+                           "email": "mary@globex.com", "skills": ["Rust", "Kafka"]})
+        self.assertEqual(info["name"], "John Smith")
+        self.assertEqual(info["company"], "Acmestaffing")
+        self.assertEqual(info["job_title"], "Java Developer")
+        self.assertEqual(info["email"], "john.smith@acmestaffing.com")
+        self.assertEqual(info["skills"], ["Kafka"])
+
+    def test_no_ai_reply_keeps_rules(self):
+        self.assertEqual(self.merge(None)["email"], "john.smith@acmestaffing.com")
+        with mock.patch("resume_customizer.ai_available", return_value=True), \
+                mock.patch("resume_customizer.ai_complete", return_value=("not json", "groq")):
+            fields, provider = ls.ai_extract_posts([self.POST])
+        self.assertEqual((fields, provider), ({}, None))
+
+    def test_batch_indexes(self):
+        reply = '{"posts": [{"i": 4, "name": "John Smith", "email": "john.smith@acmestaffing.com"}]}'
+        with mock.patch("resume_customizer.ai_available", return_value=True), \
+                mock.patch("resume_customizer.ai_complete", return_value=(reply, "groq")) as call:
+            fields, provider = ls.ai_extract_posts([self.POST], start_index=4)
+        self.assertEqual(provider, "groq")
+        self.assertEqual(fields[4]["name"], "John Smith")
+        self.assertEqual(call.call_args.kwargs["order"][0], "groq")
+
+
+class TestDemoParity(TempDB):
+    def test_closing_line(self):
+        self.assertIn("available for an immediate interview", gs.availability_line({"availability": "Immediate"}))
+        self.assertIn("for interviews (2 weeks notice)", gs.availability_line({"availability": "2 weeks notice"}))
+        body = gs.build_body({"recruiter_name": "John Smith", "job_description": JAVA_POST}, CLIENT, "Java Developer")
+        self.assertIn("Expected Rate:", body)
+        self.assertLess(body.index("The candidate is available"), body.index("Best regards,"))
+
+    def test_already_applied_logged(self):
+        db.add_recruiters([{"recruiter_name": "John Smith", "recruiter_email": "john.smith@acmestaffing.com",
+                            "role": "Java Developer", "post_url": "u1", "job_description": JAVA_POST,
+                            "email_sent_status": "pending", "timestamp": db.now_str()}])
+        db.append_history({"recruiter_email": "john.smith@acmestaffing.com", "candidate": "Jane Doe",
+                           "email_sent_status": "sent", "timestamp": db.now_str()})
+        with mock.patch.dict(os.environ, {"GMAIL_EMAIL": "operator@gmail.com", "GMAIL_APP_PASSWORD": "x"}), \
+                mock.patch.object(gs, "log") as log:
+            rows = gs.eligible_records(CAND, CLIENT, verbose=True)
+        self.assertEqual(rows, [])
+        log.assert_any_call("Filter", "Already applied to john.smith@acmestaffing.com, skipping")
+
+    def test_sample_customizer_headings(self):
+        from docx import Document
+        import sample_customizer as sc
+        doc = Document()
+        for t in ("CAREER SNAPSHOT", "Java developer with five years of Spring Boot and AWS work.",
+                  "ENGAGEMENTS", "Built Spring Boot microservices on AWS for a claims platform team.",
+                  "TOOLBOX", "Java, Spring Boot, AWS"):
+            doc.add_paragraph(t)
+        found = rc.extract_structure(doc, sc.SECTION_HEADINGS + rc.SECTION_RES)
+        self.assertEqual({k: len(v) for k, v in found.items()}, {"summary": 1, "experience": 1, "skills": 1})
+        self.assertEqual({k: len(v) for k, v in rc.extract_structure(doc).items()},
+                         {"summary": 0, "experience": 0, "skills": 0})
 
 
 if __name__ == "__main__":
