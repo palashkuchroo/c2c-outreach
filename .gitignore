@@ -18,3 +18,4 @@ legacy-node/.env
 backup/
 demo/out/
 demo/node_modules/
+demo/record.log
