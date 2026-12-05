@@ -148,16 +148,22 @@ def domains_in(text):
     return {d for d, regs in _DOMAIN_RES.items() if any(r.search(low) for r in regs)}
 
 
-def is_bench_post(text):
+def bench_phrase(text):
+    """The bench-marketing phrase found in the post, or ''."""
     low = SPACE_RE.sub(" ", (text or "").lower().replace("’", "'"))
-    return any(p in low for p in BENCH_PHRASES)
+    return next((p for p in BENCH_PHRASES if p in low), "")
+
+
+def is_bench_post(text):
+    return bool(bench_phrase(text))
 
 
 def matches_strict_filter(text, candidate_key):
     """Returns (status, reason). status is None to drop the post, 'pending' to keep,
     or 'mismatched_role' to store it but never mail it."""
-    if is_bench_post(text):
-        return None, "bench marketing post"
+    phrase = bench_phrase(text)
+    if phrase:
+        return None, f'bench marketing post: "{phrase}"'
     targets = set(CANDIDATE_ROLES[candidate_key].get("target_domains", []))
     title = detect_job_title(text)
     title_domains = domains_in(title)
@@ -187,9 +193,11 @@ def search_url(query):
 
 def clean_post_url(url):
     """Drops query parameters and fragments from a copied LinkedIn link."""
-    if not url or "linkedin.com" not in url:
+    url = (url or "").strip()
+    parts = urlsplit(url)
+    host = parts.netloc.lower()
+    if not (host.endswith("linkedin.com") or host == "lnkd.in"):  # "Copy link" gives lnkd.in short links
         return ""
-    parts = urlsplit(url.strip())
     return urlunsplit((parts.scheme or "https", parts.netloc, parts.path, "", ""))
 
 
@@ -295,7 +303,7 @@ def copy_post_link(page, idx):
             return ""
         page.evaluate("() => navigator.clipboard.writeText('')")
         button.click(timeout=4000)
-        item = page.get_by_text(re.compile(r"^\s*copy link", re.I)).first
+        item = page.get_by_text(re.compile(r"^\s*copy link", re.I)).locator("visible=true").first
         item.wait_for(state="visible", timeout=4000)
         item.click(timeout=4000)
         page.wait_for_timeout(700)

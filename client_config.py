@@ -26,12 +26,15 @@ DEFAULT_EXCLUSION_KEYWORDS = ["bench", "sales", "hotlist", "W2", "fulltime", "av
 
 # Phrases that mark a bench marketer selling candidates, not a recruiter hiring.
 BENCH_PHRASES = [
-    "on my bench", "on our bench", "bench sales", "bench consultant", "bench candidates",
+    # Only phrases a bench marketer uses about their own people. Hiring posts often say
+    # "no bench sales" or "looking for new opportunities?", so those are NOT here.
+    "on my bench", "on our bench", "bench consultant", "bench candidates", "bench resources",
     "candidate available", "candidates available", "consultant available", "consultants available",
     "available consultant", "available consultants", "marketing my consultant", "marketing our consultant",
-    "hotlist", "hot list", "available for c2c", "my consultants", "our consultants are",
-    "top available consultants", "looking for new opportunities", "actively seeking new opportunities",
-    "not for bench sales", "please dont share resumes", "please don't share resumes",
+    "top available consultants", "consultants are available", "consultant is available",
+    "our consultants are actively", "my consultants are",
+    "hotlist", "hot list", "please dont share resumes", "please don't share resumes",
+    "do not share resumes", "actively seeking new opportunities",
 ]
 
 # Job domains used by the domain-mismatch check. A post whose job title points at a

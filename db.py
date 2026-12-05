@@ -92,18 +92,31 @@ def add_recruiters(records):
     """Append new scraped records. Skips a (recruiter_email, role) pair that is already stored.
     Returns the rows that were added."""
     df = load_recruiters()
-    seen = {(norm_email(e), str(r).strip().lower()) for e, r in zip(df["recruiter_email"], df["role"])}
+    index = {(norm_email(e), str(r).strip().lower()): i for i, (e, r) in enumerate(zip(df["recruiter_email"], df["role"]))}
+    seen = set(index)
     rows = []
+    upgraded = False
     for rec in records:
         key = (norm_email(rec["recruiter_email"]), str(rec["role"]).strip().lower())
         if key in seen:
+            # a later scrape found the real post link for a row saved with a profile link
+            i = index.get(key)
+            if i is not None and is_post_link(rec.get("post_url")) and not is_post_link(df.at[i, "post_url"]):
+                df.at[i, "post_url"] = rec["post_url"]
+                upgraded = True
             continue
         seen.add(key)
         rows.append({c: rec.get(c, "") for c in RECRUITER_COLUMNS})
     if rows:
         df = pd.concat([df, pd.DataFrame(rows, columns=RECRUITER_COLUMNS)], ignore_index=True)
+    if rows or upgraded:
         save_recruiters(df)
     return rows
+
+
+def is_post_link(url):
+    u = str(url or "")
+    return "lnkd.in/" in u or "/feed/update/" in u or "/posts/" in u
 
 
 def set_recruiter_status(recruiter_email, role, status):

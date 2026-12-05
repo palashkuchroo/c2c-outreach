@@ -84,6 +84,8 @@ class TestFilters(unittest.TestCase):
                          db.STATUS_MISMATCHED)
         self.assertEqual(ls.matches_strict_filter("Role: Salesforce Developer\nApex", CAND)[0], db.STATUS_MISMATCHED)
         self.assertIsNone(ls.matches_strict_filter("We have Java consultants available on my bench", CAND)[0])
+        hiring = "Role: Java Developer, Dallas, TX. No bench sales please. Looking for new opportunities? Apply."
+        self.assertEqual(ls.matches_strict_filter(hiring, CAND)[0], db.STATUS_PENDING)
         self.assertEqual(ls.matches_strict_filter("Role: Java Developer with QA exposure", CAND)[0],
                          db.STATUS_PENDING)
         self.assertEqual(ls.matches_strict_filter("Role: JavaScript Developer", CAND)[0], db.STATUS_MISMATCHED)
@@ -97,6 +99,8 @@ class TestFilters(unittest.TestCase):
         self.assertEqual(ls.clean_post_url("https://www.linkedin.com/posts/jane_java-activity-1-abc?utm_source=share&x=1"),
                          "https://www.linkedin.com/posts/jane_java-activity-1-abc")
         self.assertEqual(ls.clean_post_url("not a link"), "")
+        self.assertEqual(ls.clean_post_url("https://lnkd.in/p/gfADN9ua?trk=x"), "https://lnkd.in/p/gfADN9ua")
+        self.assertEqual(ls.clean_post_url("https://evil.com/linkedin.com/x"), "")
         self.assertEqual(ls.name_from_profile("https://www.linkedin.com/in/neel-war-1a2b3c4d/"), "Neel War")
 
 
@@ -168,6 +172,11 @@ class TestDB(TempDB):
         self.assertEqual(len(db.add_recruiters([rec, dict(rec, recruiter_email="j@x.com")])), 1)
         self.assertEqual(len(db.add_recruiters([rec])), 0)
         self.assertEqual(db.load_recruiters().iloc[0]["job_description"], "multi\nline, \"quoted\" text")
+        db.add_recruiters([dict(rec, post_url="https://www.linkedin.com/in/j-1/")])
+        self.assertEqual(db.load_recruiters().iloc[0]["post_url"], "u")  # profile link never replaces
+        db.add_recruiters([dict(rec, post_url="https://lnkd.in/p/abc")])
+        self.assertEqual(db.load_recruiters().iloc[0]["post_url"], "https://lnkd.in/p/abc")
+        self.assertEqual(len(db.load_recruiters()), 1)
         db.append_history({"recruiter_email": "j@x.com", "candidate": "Jane Doe", "email_sent_status": "sent",
                            "timestamp": db.now_str()})
         h = db.load_history()
