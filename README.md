@@ -1,58 +1,48 @@
-# c2c-outreach
+# Recruitment and Outreach Automation System
 
-Finds LinkedIn posts for US Java C2C / W2 / Full-Time / Bench Sales / Hotlist roles
-from the last 24 hours, pulls recruiter details, and mails them with your template.
+LinkedIn C2C post scraper + Gmail outreach, built to `C2C_project_documentation.pdf`.
 
-## Flow
-
-```
-login (once) → search keywords (past 24h) → read posts → filter (Java + US + has email)
-            → data/leads.csv → render template → dry run previews → --send
-```
-
-## Setup
+## Setup (Windows, Python 3.10+; also runs on macOS)
 
 ```bash
-npm install
-npx playwright install chromium
-cp .env.example .env        # fill LinkedIn + SMTP
-npm run login               # browser opens; finish 2FA by hand if asked
+python -m venv .venv
+.venv\Scripts\activate            # macOS: source .venv/bin/activate
+pip install -r requirements.txt
+playwright install
+copy .env.example .env            # fill Gmail App Password, AI keys, LinkedIn
+python main.py
 ```
 
-## Daily use
+First run: option **2** (log in once in the browser window; session.json is saved).
 
-```bash
-npm run scrape              # → data/leads.csv, data/leads.json
-npm run mail                # dry run → out/previews/*.txt   (read these!)
-npm run mail -- --send      # send for real
-```
+## Menu
 
-## Files you edit
-
-| File | What |
+| # | Action |
 |---|---|
-| `keywords.json` | search phrases |
-| `templates/email.txt` | mail from the team. First line `Subject: ...`. Fields: `{{first_name}} {{name}} {{role}} {{tags}} {{post_url}} {{profile_url}} {{from_name}} {{from_email}}` |
-| `data/suppress.txt` | one email per line, never mailed (people who said "remove") |
-| `.env` | logins, caps, delays |
+| 1 | Run Pipeline for a Client Candidate (Scrape -> Review -> type SEND) |
+| 2 | Setup/Test LinkedIn Login Session |
+| 3 | Scrape LinkedIn Only |
+| 4 | View Pending Recruiters |
+| 5 | Send Outreach to Pending Recruiters |
+| 6 | Send Follow-Ups (threaded, no reply after X days) |
+| 7 | Check Replies (IMAP) |
+| 8 | Run Full Pipeline for ALL Candidates (Batch) |
+| 9 | Export Analytics Report (analytics_report.html) |
+| 10 | Validate Setup |
 
-## Filters
+**Test mode** sends every mail to your own GMAIL_EMAIL only and records nothing.
+**Live mode** sends to recruiters (CC candidate + team lead, BCC admin) after you type `SEND`.
 
-- **Last 24h**: LinkedIn search filter `datePosted=past-24h`, sorted by date.
-- **US only**: LinkedIn has no location filter for posts, so text is scored:
-  US states / `City, TX` / USA / Remote-US / USC-GC-H1B / C2C-W2 / US phone = plus;
-  India/UK/Canada cities, LPA, INR = minus. Score ≥ 2 passes. Rules in `src/extract.js`.
-- **Java**: post must say Java / Spring Boot / J2EE / microservices.
+## Files
 
-## Safety rails
+`main.py` menu · `client_config.py` candidates/roles/exclusions · `linkedin_login.py` · `linkedin_scraper.py` ·
+`gmail_sender.py` · `resume_customizer.py` · `followup_sender.py` · `imap_reply_detector.py` · `analytics.py` ·
+`lock_util.py` · `db.py` (CSV schemas + migration) · `recruiters.csv` · `email_sent_history.csv` ·
+`clients/` resumes · `scratch/` customized resumes.
 
-- Mail is dry run unless `--send`.
-- One mail per address ever (`data/sent.json`), cap per run (`MAIL_CAP`), random delay between mails.
-- Every mail has a "reply remove" line; add those to `suppress.txt`.
-- No captcha / check bypass: if LinkedIn asks, you solve it in the window.
-- Keep it to one or two runs a day. LinkedIn limits automated use of accounts.
+## Notes
 
-## When LinkedIn changes its page
-
-If a keyword prints `no posts read`, the page was saved to `out/debug-*.html/.png`.
-Fix the selectors in `readPostsInPage()` in `src/linkedin.js`, then `npm test`.
+- Resume truth guard: AI rewrites may not add a technology or number that is not already in the resume.
+- Follow-ups go to outreach with no reply after **X or more** days (so a missed day is not skipped forever).
+- `clients/jane_doe_resume.docx` is a SAMPLE. Replace the sample candidate before Live mode.
+- Tests: `python -m unittest discover -s tests -v`
