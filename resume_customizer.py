@@ -32,26 +32,64 @@ load_dotenv()
 # ---------------------------------------------------------------------------
 # LLM chain
 # ---------------------------------------------------------------------------
-AI_TIMEOUT = 90
+AI_TIMEOUT = 60
 
 
 def _env(name, default=""):
     return os.getenv(name, default).strip()
 
 
+GEMINI_DEFAULT_MODEL = "gemini-3.5-flash"
+GEMINI_FALLBACKS = ["gemini-flash-latest", "gemini-flash-lite-latest"]
+RETRY_STATUS = {429, 500, 502, 503, 504}
+RETRY_WAITS = (2, 5, 10)
+
+
+def _post_with_retry(url, headers, body):
+    """Free tiers often answer 429/503 when busy: wait and try again, up to 3 more times."""
+    import time
+    for wait in RETRY_WAITS[:1] + (None,):
+        try:
+            r = requests.post(url, headers=headers, json=body, timeout=AI_TIMEOUT)
+        except (requests.Timeout, requests.ConnectionError) as e:
+            if wait is None:
+                raise
+            log("AI", f"no answer ({type(e).__name__}), retrying in {wait}s...")
+            time.sleep(wait)
+            continue
+        if r.status_code not in RETRY_STATUS or wait is None:
+            return r
+        log("AI", f"busy ({r.status_code}), retrying in {wait}s...")
+        time.sleep(wait)
+
+
 def _call_gemini(prompt, json_mode):
     key = _env("GEMINI_API_KEY")
     if not key:
         raise RuntimeError("no GEMINI_API_KEY")
-    model = _env("GEMINI_MODEL", "gemini-2.0-flash")
+    model = _env("GEMINI_MODEL", GEMINI_DEFAULT_MODEL)
     body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.4}}
     if json_mode:
         body["generationConfig"]["responseMimeType"] = "application/json"
-    r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                      headers={"x-goog-api-key": key, "Content-Type": "application/json"},
-                      json=body, timeout=AI_TIMEOUT)
-    r.raise_for_status()
-    return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+
+    def post(name):
+        return _post_with_retry(f"https://generativelanguage.googleapis.com/v1beta/models/{name}:generateContent",
+                                {"x-goog-api-key": key, "Content-Type": "application/json"}, body)
+    # Google retires model names (404) and busy models time out or 503: try the aliases next.
+    names = list(dict.fromkeys([model] + GEMINI_FALLBACKS))
+    for i, name in enumerate(names):
+        last = i == len(names) - 1
+        try:
+            r = post(name)
+        except (requests.Timeout, requests.ConnectionError):
+            if last:
+                raise
+            log("AI", f"{name} not answering, trying {names[i + 1]}")
+            continue
+        if r.ok or last or r.status_code not in RETRY_STATUS | {404}:
+            r.raise_for_status()
+            return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+        log("AI", f"{name} gave {r.status_code}, trying {names[i + 1]}")
 
 
 def _call_openai_style(url, key_name, model_name, default_model, prompt, json_mode, extra_headers=None):
@@ -70,7 +108,7 @@ def _call_openai_style(url, key_name, model_name, default_model, prompt, json_mo
         body["response_format"] = {"type": "json_object"}
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
     headers.update(extra_headers or {})
-    r = requests.post(url, headers=headers, json=body, timeout=AI_TIMEOUT)
+    r = _post_with_retry(url, headers, body)
     r.raise_for_status()
     return r.json()["choices"][0]["message"]["content"]
 
@@ -206,8 +244,44 @@ def _techs(text):
     return set(jd_keyword_hits(text))
 
 
-def accept_rewrite(original, new, resume_text, resume_techs):
-    """True when `new` is safe to use instead of `original`."""
+STOP_WORDS = {"the", "and", "for", "with", "using", "from", "into", "across", "that", "this", "built", "services",
+              "service", "development", "developed", "experience", "years"}
+
+
+def _stuffed(original, new):
+    """Keyword stuffing: a technology named more often than in the original (and more than once),
+    or any longer word used 3+ times in one item."""
+    from gmail_sender import jd_keyword_hits
+    before = jd_keyword_hits(original)
+    for kw, (n_new, _) in jd_keyword_hits(new).items():
+        if n_new > 1 and n_new > before.get(kw, (0, 0))[0]:
+            return True
+    words = [w for w in re.findall(r"[a-z][a-z0-9+#.]{2,}", new.lower()) if w not in STOP_WORDS]
+    orig_words = re.findall(r"[a-z][a-z0-9+#.]{2,}", original.lower())
+    return any(words.count(w) >= 3 and words.count(w) > orig_words.count(w) for w in set(words))
+
+
+# A bullet that names the left side really used the right side, so naming it adds no new claim.
+IMPLIED_TECHS = {"Spring Boot": {"Java", "Spring"}, "Spring": {"Java"}, "Hibernate": {"Java"}, "JPA": {"Java"},
+                 "Maven": {"Java"}, "Gradle": {"Java"}, "J2EE": {"Java"}, "Kotlin": {"Java"},
+                 "React": {"JavaScript"}, "Angular": {"TypeScript", "JavaScript"}, "Node.js": {"JavaScript"},
+                 "Django": {"Python"}, "Flask": {"Python"}, "FastAPI": {"Python"}}
+LABEL_RE = re.compile(r"^\s*([^:]{1,40}):")
+
+
+RANK_RE = re.compile(r"\b(senior|sr\.?|lead|principal|staff|architect|manager|head|chief|director|expert|"
+                     r"specialist|vp)\b", re.I)
+
+
+def _rank_words(text):
+    return {m.group(1).lower().rstrip(".") for m in RANK_RE.finditer(text or "")}
+
+
+def accept_rewrite(original, new, resume_text, resume_techs, kind=None):
+    """True when `new` is safe to use instead of `original`.
+    kind="experience": the bullet may not name a technology it did not already name (or imply),
+    so the AI cannot claim React work at a job that never used React.
+    kind="skills": a "Label: a, b, c" line must keep its label, so lines are not swapped."""
     if not isinstance(new, str):
         return False
     new = new.strip()
@@ -217,6 +291,19 @@ def accept_rewrite(original, new, resume_text, resume_techs):
         return False
     if _techs(new) - resume_techs:  # a technology the candidate never listed
         return False
+    if _stuffed(original, new):
+        return False
+    if _rank_words(new) - _rank_words(resume_text):  # "Senior", "Lead"... the resume never claims
+        return False
+    if kind == "experience":
+        had = _techs(original)
+        allowed = had | {t for k in had for t in IMPLIED_TECHS.get(k, ())}
+        if _techs(new) - allowed:
+            return False
+    if kind == "skills":
+        m = LABEL_RE.match(original)
+        if m and not new.strip().lower().startswith(m.group(1).strip().lower() + ":"):
+            return False
     resume_numbers = set(NUM_RE.findall(resume_text))
     if any(n not in resume_numbers for n in NUM_RE.findall(new)):  # invented metric, year or count
         return False
@@ -322,7 +409,10 @@ Rules (all must be followed):
    certifications, or any technology that is not already in the ORIGINAL resume.
 3. You may rephrase, reorder words, and stress the parts that match the job.
    Where a technology from the job description is already in the resume
-   (see allowed_technologies), weave it into each project paragraph 2 to 3 times naturally.
+   (see allowed_technologies), weave it in naturally 2 to 3 times across the whole
+   experience section, never more than once in the same item, and only where that
+   item's work really used it. Never repeat a word or technology inside one item.
+   It must read like a person wrote it, not a keyword list.
 4. Keep each item about the same length as the original. Keep any leading bullet symbol.
 5. Skills items: keep the same items, you may reorder so job-relevant ones come first.
 
@@ -388,7 +478,7 @@ def customize_resume(resume_path, job_description, candidate_name, out_dir=None)
             continue
         for p, new in zip(paras, new_list):
             original = p.text
-            if not accept_rewrite(original, new, resume_text, resume_techs):
+            if not accept_rewrite(original, new, resume_text, resume_techs, kind=key):
                 rejected += 1
                 continue
             new = new.strip()

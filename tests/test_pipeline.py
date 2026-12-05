@@ -229,6 +229,29 @@ class TestResumeCustomizer(TempDB):
         self.assertFalse(rc.accept_rewrite(orig, "Built Spring Boot microservices serving 2 million users on AWS "
                                                  "with Docker.", text, techs))  # invented number
         self.assertFalse(rc.accept_rewrite(orig, "Short.", text, techs))
+        summary = ("Java Developer with 5+ years of experience building backend services with Spring Boot, "
+                   "Microservices and REST APIs on AWS, with strong SQL and PostgreSQL skills.")
+        self.assertFalse(rc.accept_rewrite(summary, "Senior " + summary, text, techs, kind="summary"))
+        bullet = "Developed Java backend modules with JPA and MySQL and maintained Jenkins CI pipelines with Maven builds."
+        self.assertFalse(rc.accept_rewrite(bullet, "Developed Java backend modules and React components with JPA and "
+                                                   "MySQL, maintaining Jenkins CI pipelines with Maven builds.",
+                                           text, techs, kind="experience"))  # React never used at this job
+        self.assertTrue(rc.accept_rewrite(orig, "Built Java Spring Boot microservices exposing REST APIs for order "
+                                                "processing, deployed with Docker on AWS.", text, techs,
+                                          kind="experience"))  # Java is implied by Spring Boot
+        self.assertFalse(rc.accept_rewrite("Languages: Java, SQL, JavaScript", "Frameworks: Spring Boot, React, "
+                                           "Hibernate, JPA", text, techs, kind="skills"))
+        self.assertTrue(rc.accept_rewrite("Languages: Java, SQL, JavaScript", "Languages: Java, JavaScript, SQL",
+                                          text, techs, kind="skills"))
+
+    def test_stuffing_guard(self):
+        orig = "Improved PostgreSQL query performance by tuning indexes and Hibernate mappings for reporting services."
+        stuffed = "Improved PostgreSQL query performance for Java microservices by tuning indexes and Java Hibernate mappings for backend microservices."
+        fine = "Tuned PostgreSQL indexes and Hibernate mappings to speed up queries for Java reporting services."
+        techs = {"PostgreSQL", "Hibernate", "Java", "Microservices"}
+        text = orig + " Java Microservices"
+        self.assertFalse(rc.accept_rewrite(orig, stuffed, text, techs))
+        self.assertTrue(rc.accept_rewrite(orig, fine, text, techs))
 
     def test_customize_end_to_end_with_stub_ai(self):
         from docx import Document
