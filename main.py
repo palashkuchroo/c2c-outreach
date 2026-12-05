@@ -59,7 +59,11 @@ def choose_candidate():
         console.print("[red]Invalid choice[/red]")
         return None
     key = keys[n - 1]
-    log("Setup", f"Selected: {CLIENTS[key]['name']} / {CANDIDATE_ROLES[key]['primary_role']} (C2C)")
+    from linkedin_scraper import build_query
+    cfg = CANDIDATE_ROLES[key]
+    log("Setup", f"Selected: {CLIENTS[key]['name']} / {cfg['primary_role']} (C2C)")
+    exclusions = cfg.get("exclusion_keywords")
+    log("Setup", "Keywords: " + ", ".join(build_query(r, exclusions) for r in cfg["search_roles"]))
     return key
 
 
@@ -137,7 +141,7 @@ def action_send(candidate_key=None, mode=None, limit=None):
     key = candidate_key or choose_candidate()
     if not key:
         return None
-    rows = eligible_records(key, CLIENTS[key])
+    rows = eligible_records(key, CLIENTS[key], verbose=True)
     show_records(rows)
     if not rows:
         log("Gmail", "No pending recruiters for this candidate.")
@@ -147,14 +151,40 @@ def action_send(candidate_key=None, mode=None, limit=None):
     if not approve_send(min(len(rows), limit), mode):
         log("Gmail", "Not approved. Nothing sent.")
         return None
-    log("Gmail", "[2] Initializing Gmail...")
+    log("Gmail", "[5] Sending application emails...")
     return send_outreach(key, mode=mode, daily_limit=limit, records=rows)
 
 
+def check_gmail():
+    """[2] Gmail login check before the long LinkedIn run, so a bad App Password shows up early."""
+    from gmail_sender import connect_smtp
+    log("Setup", "[2] Initializing Gmail...")
+    try:
+        connect_smtp().quit()
+        log("Gmail", "Gmail service ready")
+        return True
+    except Exception as e:  # noqa: BLE001
+        log("Gmail", f"[red]Gmail not ready: {str(e)[:120]}. Fix .env, then send with option 5.[/red]")
+        return False
+
+
+def show_resume(key):
+    from client_config import CLIENTS
+    from gmail_sender import resume_path_for
+    path = resume_path_for(CLIENTS[key])
+    log("Resume", f"Found resume: {os.path.relpath(path, db.BASE_DIR)}" if path
+        else f"[red]No resume found for {CLIENTS[key]['name']} (resume_candidates)[/red]")
+
+
 def action_pipeline():
+    from client_config import CANDIDATE_ROLES
     key = choose_candidate()
     if not key:
         return
+    log("Info", f"Starting pipeline for {CANDIDATE_ROLES[key]['primary_role']} (C2C)...")
+    check_gmail()
+    show_resume(key)
+    log("Scraper", "[3] Scraping LinkedIn...")
     summary = action_scrape(key)
     if summary is None:
         return
@@ -193,6 +223,7 @@ def action_batch():
         for key in keys:
             client = CLIENTS[key]
             log("Batch", f"=== {client['name']} ===")
+            show_resume(key)
             problems = validate_candidate(key)
             if problems:
                 for p in problems:
@@ -207,8 +238,10 @@ def action_batch():
             if remaining <= 0:
                 log("Batch", "Global daily limit reached.")
                 break
-            rows = eligible_records(key, client)
+            rows = eligible_records(key, client, verbose=True)
             log("Batch", f"{len(rows)} eligible recruiter(s)")
+            if rows:
+                log("Gmail", "[5] Sending application emails...")
             if rows and resume_path_for(client):
                 res = send_outreach(key, mode=mode, daily_limit=remaining, records=rows)
                 sent_total += res["sent"]
