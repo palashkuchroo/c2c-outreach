@@ -1,0 +1,488 @@
+╭─────────────────────────────────────────────────────────────────╮
+│ Recruitment and Outreach Automation System                      │
+│ LinkedIn C2C scraper + Gmail outreach (Client Application Mode) │
+╰─────────────────────────────────────────────────────────────────╯
+[Setup] [1] Initializing database...
+[Setup] * Database ready
+
+   1. Run Pipeline for a Client Candidate (Scrape -> Review -> Send)
+   2. Setup/Test LinkedIn Login Session
+   3. Scrape LinkedIn Only (save to recruiters.csv)
+   4. View Pending Recruiters
+   5. Send Outreach to Pending Recruiters
+   6. Send Follow-Ups (no reply after X days)
+   7. Check Replies (IMAP Sync)
+   8. Run Full Pipeline for ALL Candidates (Automated Batch Mode)
+   9. Export Analytics Report (analytics_report.html)
+  10. Validate Setup
+   0. Exit
+
+Select an option: 10
+[Gmail] Connected (587 STARTTLS)
+                          Setup Check                           
+┏━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Item                 ┃ Status                                ┃
+┡━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┩
+│ GMAIL_EMAIL          │ OK                                    │
+│ GMAIL_APP_PASSWORD   │ OK                                    │
+│ LINKEDIN_EMAIL       │ not set (optional)                    │
+│ LINKEDIN_PASSWORD    │ not set (optional)                    │
+│ GEMINI_API_KEY       │ OK                                    │
+│ GROQ_API_KEY         │ not set (optional)                    │
+│ OPENROUTER_API_KEY   │ not set (optional)                    │
+│ TEAM_LEAD_EMAIL (CC) │ not set                               │
+│ ADMIN_EMAIL (BCC)    │ not set                               │
+│ session.json         │ OK                                    │
+│ Candidate: Jane Doe  │ OK                                    │
+│ DOCX -> PDF          │ no Word/LibreOffice: DOCX is attached │
+│ Gmail SMTP login     │ OK                                    │
+│ Gmail IMAP login     │ OK                                    │
+└──────────────────────┴───────────────────────────────────────┘
+
+   1. Run Pipeline for a Client Candidate (Scrape -> Review -> Send)
+   2. Setup/Test LinkedIn Login Session
+   3. Scrape LinkedIn Only (save to recruiters.csv)
+   4. View Pending Recruiters
+   5. Send Outreach to Pending Recruiters
+   6. Send Follow-Ups (no reply after X days)
+   7. Check Replies (IMAP Sync)
+   8. Run Full Pipeline for ALL Candidates (Automated Batch Mode)
+   9. Export Analytics Report (analytics_report.html)
+  10. Validate Setup
+   0. Exit
+
+Select an option: 1
+
+Select the role you want to apply for:
+1. Java Developer (C2C)  -  Jane Doe
+Choice (1): 1
+[Setup] Selected: Jane Doe / Java Developer (C2C)
+[Scraper] Searching: Java Developer C2C -bench -sales -hotlist -W2 -fulltime -"available consultants"
+[Scraper] Scroll 1/6...
+[Scraper] Scroll 2/6...
+[Scraper] Scroll 3/6...
+[Scraper] Scroll 4/6...
+[Scraper] Scroll 5/6...
+[Scraper] Scroll 6/6...
+[Scraper] After dedup: 15 unique posts
+[Extractor] Post 1/15
+[Extractor] Company: -
+[Extractor] Job: Senior Python Developer with React
+[Extractor] Email: -
+[Extractor] Skills: ['Python', 'React', 'SQL', 'Java']
+[Extractor] US-based: True
+[Extractor] Post 2/15
+[Extractor] Company: -
+[Extractor] Job: -
+[Extractor] Email: -
+[Extractor] Skills: ['Java']
+[Extractor] US-based: True
+[Extractor] Post 3/15
+[Extractor] Company: Ventechsoft
+[Extractor] Job: .NET/java J2EE full stack developer,
+[Extractor] Email: paul@ventechsoft.com
+[Extractor] Skills: ['.NET', 'Java', 'React', 'J2EE', 'C#']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Extractor] Post 4/15
+[Extractor] Company: Dprsolutionsinc
+[Extractor] Job: Java Backend Developer with React and Strong AI Tools and Agentic AI skills.
+[Extractor] Email: vasanth@dprsolutionsinc.com
+[Extractor] Skills: ['Java', 'Kotlin', 'Python', 'React', 'Spring Boot']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Extractor] Post 5/15
+[Extractor] Company: -
+[Extractor] Job: Front-End UI Developer Chicago, IL 10+ Years
+[Extractor] Email: -
+[Extractor] Skills: ['Azure', '.NET', 'Oracle', 'Java', 'React']
+[Extractor] US-based: True
+[Extractor] Post 6/15
+[Extractor] Company: -
+[Extractor] Job: Java Front-End Developer
+[Extractor] Email: vikas.tek3@gmail.com
+[Extractor] Skills: ['Java', 'Next.js', 'React', 'TypeScript', 'Spring Boot']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Extractor] Post 7/15
+[Extractor] Company: Solaztekinc
+[Extractor] Job: AGENTIC AI DEVELOPER
+[Extractor] Email: vashu@solaztekinc.com
+[Extractor] Skills: ['JavaScript', 'TypeScript', 'Microservices', 'AWS', 'Azure']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Extractor] Post 8/15
+[Extractor] Company: -
+[Extractor] Job: Senior Java Full Stack Developer at Webster Bank
+[Extractor] Email: -
+[Extractor] Skills: ['Java', 'Spring Boot', 'Microservices', 'REST APIs', 'Angular']
+[Extractor] US-based: True
+[Extractor] Post 9/15
+[Extractor] Company: Mcubesoft
+[Extractor] Job: the role Java FS developer With Mainframe Modernization. Please share resumes at 
+akanksha@mcubesoft.com
+[Extractor] Email: akanksha@mcubesoft.com
+[Extractor] Skills: ['Java', 'Python']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Extractor] Post 10/15
+[Extractor] Company: Mcubesoft
+[Extractor] Job: the role Java FS developer With Mainframe Modernization. Please share resumes at 
+akanksha@mcubesoft.com
+[Extractor] Email: akanksha@mcubesoft.com
+[Extractor] Skills: ['Java', 'Python']
+[Extractor] US-based: True
+[Extractor] Post 11/15
+[Extractor] Company: Aptino
+[Extractor] Job: Java Developer / F2F Required
+[Extractor] Email: deepak.kumar@aptino.com
+[Extractor] Skills: ['Java']
+[Extractor] US-based: True
+[Filter] Skipped (bench marketing post: "hotlist")
+[Extractor] Post 12/15
+[Extractor] Company: Mysapgroup
+[Extractor] Job: JAVA FULL STACK DEVELOPER
+[Extractor] Email: megha@mysapgroup.com
+[Extractor] Skills: ['Java', 'Angular', 'Node.js', 'MongoDB']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Extractor] Post 13/15
+[Extractor] Company: Infowaygroup
+[Extractor] Job: Full Stack Platform Engineer (Developer Experience)
+[Extractor] Email: monika@infowaygroup.com
+[Extractor] Skills: ['Microservices', 'Java', 'Terraform', 'Kubernetes', 'Python']
+[Extractor] US-based: True
+[Filter] Skipped (bench marketing post: "hotlist")
+[Extractor] Post 14/15
+[Extractor] Company: Stellarwins
+[Extractor] Job: Developer – Platform/Product
+[Extractor] Email: manjima.g@stellarwins.com
+[Extractor] Skills: ['Java', 'Python', 'Microservices', 'Vue.js', 'JavaScript']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Extractor] Post 15/15
+[Extractor] Company: Stratedgeitconsulting
+[Extractor] Job: DevOps Engineer – GitLab / DevSecOps
+[Extractor] Email: sruthig@stratedgeitconsulting.com
+[Extractor] Skills: ['CI/CD', 'Python', 'AWS', 'Kubernetes', 'Azure']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Filter] Mismatched role (title domain ['devops'])
+[Scraper] Searching: Java Full Stack Developer C2C -bench -sales -hotlist -W2 -fulltime -"available 
+consultants"
+[Scraper] Scroll 1/6...
+[Scraper] Scroll 2/6...
+[Scraper] Scroll 3/6...
+[Scraper] Scroll 4/6...
+[Scraper] Scroll 5/6...
+[Scraper] Scroll 6/6...
+[Scraper] After dedup: 20 unique posts
+[Extractor] Post 16/35
+[Extractor] Company: Ventechsoft
+[Extractor] Job: .NET/java J2EE full stack developer,
+[Extractor] Email: paul@ventechsoft.com
+[Extractor] Skills: ['.NET', 'Java', 'React', 'J2EE', 'C#']
+[Extractor] US-based: True
+[Extractor] Post 17/35
+[Extractor] Company: Dprsolutionsinc
+[Extractor] Job: Java Backend Developer with React and Strong AI Tools and Agentic AI skills.
+[Extractor] Email: vasanth@dprsolutionsinc.com
+[Extractor] Skills: ['Java', 'Kotlin', 'Python', 'React', 'Spring Boot']
+[Extractor] US-based: True
+[Extractor] Post 18/35
+[Extractor] Company: -
+[Extractor] Job: Front-End UI Developer Chicago, IL 10+ Years
+[Extractor] Email: -
+[Extractor] Skills: ['Azure', '.NET', 'Oracle', 'Java', 'React']
+[Extractor] US-based: True
+[Extractor] Post 19/35
+[Extractor] Company: -
+[Extractor] Job: Senior Java Full Stack Developer at Webster Bank
+[Extractor] Email: -
+[Extractor] Skills: ['Java', 'Spring Boot', 'Microservices', 'REST APIs', 'Angular']
+[Extractor] US-based: True
+[Extractor] Post 20/35
+[Extractor] Company: Mysapgroup
+[Extractor] Job: JAVA FULL STACK DEVELOPER
+[Extractor] Email: megha@mysapgroup.com
+[Extractor] Skills: ['Java', 'Angular', 'Node.js', 'MongoDB']
+[Extractor] US-based: True
+[Extractor] Post 21/35
+[Extractor] Company: Infowaygroup
+[Extractor] Job: Full Stack Platform Engineer (Developer Experience)
+[Extractor] Email: monika@infowaygroup.com
+[Extractor] Skills: ['Microservices', 'Java', 'Terraform', 'Kubernetes', 'Python']
+[Extractor] US-based: True
+[Filter] Skipped (bench marketing post: "hotlist")
+[Extractor] Post 22/35
+[Extractor] Company: Stratedgeitconsulting
+[Extractor] Job: DevOps Engineer – GitLab / DevSecOps
+[Extractor] Email: sruthig@stratedgeitconsulting.com
+[Extractor] Skills: ['CI/CD', 'Python', 'AWS', 'Kubernetes', 'Azure']
+[Extractor] US-based: True
+[Extractor] Post 23/35
+[Extractor] Company: Dvaitha
+[Extractor] Job: Java Full Stack Developer
+[Extractor] Email: goutami@dvaitha.com
+[Extractor] Skills: ['Java', 'JavaScript', 'PostgreSQL', 'MongoDB', 'Spring Boot']
+[Extractor] US-based: False
+[Extractor] Post 24/35
+[Extractor] Company: 3Sbc
+[Extractor] Job: Java Lead
+[Extractor] Email: sundeep.busi@3sbc.com
+[Extractor] Skills: ['Java', 'Spring Boot', 'Microservices', 'Spring MVC', 'Spring Security']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Extractor] Post 25/35
+[Extractor] Company: -
+[Extractor] Job: Open to New Opportunities Senior Java Full Stack Developer
+[Extractor] Email: -
+[Extractor] Skills: ['Java', 'Microservices', 'AWS', 'Spring Boot', 'Angular']
+[Extractor] US-based: False
+[Extractor] Post 26/35
+[Extractor] Company: -
+[Extractor] Job: Open to New Opportunities Senior Java Full Stack Developer
+[Extractor] Email: -
+[Extractor] Skills: ['Java', 'Microservices', 'Spring Boot', 'AWS', 'Kafka']
+[Extractor] US-based: False
+[Extractor] Post 27/35
+[Extractor] Company: Stratedgeitconsulting
+[Extractor] Job: DevOps Engineer – GitLab / DevSecOps
+[Extractor] Email: sruthig@stratedgeitconsulting.com
+[Extractor] Skills: ['CI/CD', 'Python', 'AWS', 'Kubernetes', 'Azure']
+[Extractor] US-based: True
+[Extractor] Post 28/35
+[Extractor] Company: Vysystems
+[Extractor] Job: 1. .NET Lead - C2C - Berkeley Heights, NJ / Omaha, NE (Onsite)
+[Extractor] Email: amshini@vysystems.com
+[Extractor] Skills: ['.NET', 'Java']
+[Extractor] US-based: True
+[Filter] Skipped (bench marketing post: "hotlist")
+[Extractor] Post 29/35
+[Extractor] Company: Zyondigitalsolutions
+[Extractor] Job: My Current Consultant Network
+[Extractor] Email: shivakumar@zyondigitalsolutions.com
+[Extractor] Skills: ['Python', 'Java']
+[Extractor] US-based: False
+[Extractor] Post 30/35
+[Extractor] Company: Petadata
+[Extractor] Job: Java Full Stack With Angular Developer
+[Extractor] Email: indranis@petadata.ai
+[Extractor] Skills: ['Java', 'Angular', 'RESTful', 'CI/CD', 'Agile']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Extractor] Post 31/35
+[Extractor] Company: Petadata
+[Extractor] Job: Java Full Stack Developer With Angular
+[Extractor] Email: varshitham@petadata.ai
+[Extractor] Skills: ['Java', 'Angular', 'RESTful', 'CI/CD', 'Agile']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Extractor] Post 32/35
+[Extractor] Company: Medscoders
+[Extractor] Job: Java Full Stack Developer C2C Opportunity
+[Extractor] Email: vindhya.ojha@medscoders.com
+[Extractor] Skills: ['Java', 'J2EE', 'Spring Boot', 'Microservices', 'REST APIs']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Extractor] Post 33/35
+[Extractor] Company: Vysystems
+[Extractor] Job: 1. .NET Lead - C2C - Berkeley Heights, NJ / Omaha, NE (Onsite)
+[Extractor] Email: amshini@vysystems.com
+[Extractor] Skills: ['.NET', 'Java']
+[Extractor] US-based: True
+[Extractor] Real URL: False
+[Filter] Mismatched role (title domain ['dotnet'])
+[Extractor] Post 34/35
+[Extractor] Company: Nisktech
+[Extractor] Job: -
+[Extractor] Email: deva@nisktech.com
+[Extractor] Skills: ['Java']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Extractor] Post 35/35
+[Extractor] Company: -
+[Extractor] Job: Sr. Full Stack Developer
+[Extractor] Email: -
+[Extractor] Skills: ['Python', 'SQL', 'Java', 'AWS']
+[Extractor] US-based: True
+[Scraper] Searching: Java Backend Developer C2C -bench -sales -hotlist -W2 -fulltime -"available 
+consultants"
+[Scraper] Scroll 1/6...
+[Scraper] Scroll 2/6...
+[Scraper] Scroll 3/6...
+[Scraper] Scroll 4/6...
+[Scraper] Scroll 5/6...
+[Scraper] Scroll 6/6...
+[Scraper] After dedup: 10 unique posts
+[Extractor] Post 36/45
+[Extractor] Company: Dprsolutionsinc
+[Extractor] Job: Java Backend Developer with React and Strong AI Tools and Agentic AI skills.
+[Extractor] Email: vasanth@dprsolutionsinc.com
+[Extractor] Skills: ['Java', 'Kotlin', 'Python', 'React', 'Spring Boot']
+[Extractor] US-based: True
+[Extractor] Post 37/45
+[Extractor] Company: -
+[Extractor] Job: Open to New Opportunities Senior Java Full Stack Developer
+[Extractor] Email: -
+[Extractor] Skills: ['Java', 'Microservices', 'Spring Boot', 'AWS', 'Kafka']
+[Extractor] US-based: False
+[Extractor] Post 38/45
+[Extractor] Company: Envisiontechsol
+[Extractor] Job: Java backend developer
+[Extractor] Email: ritesh.kumar@envisiontechsol.com
+[Extractor] Skills: ['Java', 'Spring Boot', 'Spring MVC', 'Microservices', 'REST APIs']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Extractor] Post 39/45
+[Extractor] Company: Petadata
+[Extractor] Job: Java Full Stack With Angular Developer
+[Extractor] Email: indranis@petadata.ai
+[Extractor] Skills: ['Java', 'Angular', 'RESTful', 'CI/CD', 'Agile']
+[Extractor] US-based: True
+[Extractor] Post 40/45
+[Extractor] Company: Smarttechlink
+[Extractor] Job: Sr. Core Java Backend Developer w/d Market Risk Exp or FRTB Exp is must
+[Extractor] Email: tania.c@smarttechlink.com
+[Extractor] Skills: ['Java', 'Spark', 'Python', 'Snowflake', 'Databricks']
+[Extractor] US-based: True
+[Extractor] Real URL: True
+[Extractor] Post 41/45
+[Extractor] Company: Techstargroup
+[Extractor] Job: Java Backend Developer with JDK 17 Experience (Banking Expereince is a must)
+[Extractor] Email: swamy@techstargroup.com
+[Extractor] Skills: ['Java', 'Spring Boot', 'Kafka', 'Agile', 'Spring Security']
+[Extractor] US-based: False
+[Extractor] Post 42/45
+[Extractor] Company: Petadata
+[Extractor] Job: Java Full Stack Developer With Angular
+[Extractor] Email: varshitham@petadata.ai
+[Extractor] Skills: ['Java', 'Angular', 'RESTful', 'CI/CD', 'Agile']
+[Extractor] US-based: True
+[Extractor] Post 43/45
+[Extractor] Company: Envisiontechsol
+[Extractor] Job: Java backend developer
+[Extractor] Email: ritesh.kumar@envisiontechsol.com
+[Extractor] Skills: ['Java', 'Spring Boot', 'Spring MVC', 'Microservices', 'REST APIs']
+[Extractor] US-based: False
+[Extractor] Post 44/45
+[Extractor] Company: Medscoders
+[Extractor] Job: Java Full Stack Developer C2C Opportunity
+[Extractor] Email: vindhya.ojha@medscoders.com
+[Extractor] Skills: ['Java', 'J2EE', 'Spring Boot', 'Microservices', 'REST APIs']
+[Extractor] US-based: True
+[Extractor] Post 45/45
+[Extractor] Company: -
+[Extractor] Job: Sr. Full Stack Developer
+[Extractor] Email: -
+[Extractor] Skills: ['Python', 'SQL', 'Java', 'AWS']
+[Extractor] US-based: True
+[Filter] Total posts with email: 34/45
+[Filter] ❌ Excluded 29 dups/incomplete posts
+[Filter] Mismatched roles stored (not mailed): 2
+[Filter] 🎯 Final targets to email: 14
+                                           Pending Recruiters                                           
+┏━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━┓
+┃ #  ┃ Recruiter         ┃ Email             ┃ Role             ┃ Job title         ┃ Post             ┃
+┡━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━╇━━━━━━━��━━━━━━━━━━┩
+│ 1  │ Kumar Sanapala    │ paul@ventechsoft. │ Java Developer   │ .NET/java J2EE    │ https://lnkd.in/ │
+│    │                   │ com               │                  │ full stack        │ p/gUGvKZxj       │
+│    │                   │                   │                  │ developer         │                  │
+│ 2  │ Vasanth Lingam    │ vasanth@dprsoluti │ Java Developer   │ Java Backend      │ https://lnkd.in/ │
+│    │                   │ onsinc.com        │                  │ Developer         │ p/gvDnTdi5       │
+│ 3  │ Vikas Kumar       │ vikas.tek3@gmail. │ Java Developer   │ Java Front-End    │ https://lnkd.in/ │
+│    │                   │ com               │                  │ Developer         │ p/gAhpjG_p       │
+│ 4  │ Vasu G.           │ vashu@solaztekinc │ Java Developer   │ Agentic AI        │ https://lnkd.in/ │
+│    │                   │ .com              │                  │ Developer         │ p/g-9krhV6       │
+│ 5  │ Srini M           │ akanksha@mcubesof │ Java Developer   │ Java FS developer │ https://lnkd.in/ │
+│    │                   │ t.com             │                  │                   │ p/gkPtG4Ae       │
+│ 6  │ Ayesha (Megha) F. │ megha@mysapgroup. │ Java Developer   │ Java Full Stack   │ https://lnkd.in/ │
+│    │                   │ com               │                  │ Developer         │ p/gcVEwzHa       │
+│ 7  │ Manjima Ghoshal   │ manjima.g@stellar │ Java Developer   │ Developer –       │ https://lnkd.in/ │
+│    │                   │ wins.com          │                  │ Platform/Product  │ p/gUcjMMhp       │
+│ 8  │ Sundeep B         │ sundeep.busi@3sbc │ Java Full Stack  │ Java Lead         │ https://lnkd.in/ │
+│    │                   │ .com              │ Developer        │                   │ p/gv-3kBqJ       │
+│ 9  │ Indrani           │ indranis@petadata │ Java Full Stack  │ Java Full Stack   │ https://lnkd.in/ │
+│    │ sunkavalli        │ .ai               │ Developer        │                   │ p/gAdP_APe       │
+│ 10 │ Medisetti         │ varshitham@petada │ Java Full Stack  │ Java Full Stack   │ https://lnkd.in/ │
+│    │ Varshitha         │ ta.ai             │ Developer        │ Developer         │ p/gwHrnH74       │
+│ 11 │ Vindhya Vasini    │ vindhya.ojha@meds │ Java Full Stack  │ Java Full Stack   │ https://lnkd.in/ │
+│    │ Ojha              │ coders.com        │ Developer        │ Developer C2C     │ p/g57NyF6v       │
+│    │                   │                   │                  │ Opportunity       │                  │
+│ 12 │ Kavalakuntla Deva │ deva@nisktech.com │ Java Full Stack  │ Java Full Stack   │ https://lnkd.in/ │
+│    │ Sujan             │                   │ Developer        │ Developer         │ p/gj6hzmXF       │
+│ 13 │ Ritesh Kumar      │ ritesh.kumar@envi │ Java Backend     │ Java backend      │ https://lnkd.in/ │
+│    │                   │ siontechsol.com   │ Developer        │ developer         │ p/gRzDEmuh       │
+│ 14 │ Tania choudhary   │ tania.c@smarttech │ Java Backend     │ Java Backend      │ https://lnkd.in/ │
+│    │                   │ link.com          │ Developer        │ Developer         │ p/gkfUQ_wM       │
+└────┴───────────────────┴───────────────────┴──────────────────┴───────────────────┴──────────────────┘
+Sending mode [test/live] (test): test
+[Setup] TEST mode: every mail goes to your own GMAIL_EMAIL, nothing is recorded.
+Daily limit (50): 2
+[Gmail] [2] Initializing Gmail...
+[Gmail] Connected (587 STARTTLS)
+[Gmail] 1/2 paul@ventechsoft.com | Submission: .NET/java J2EE full stack developer - Jane Doe
+[Resume] Found summary=1 project paragraphs=3 skills=4
+[AI] busy (503), retrying in 2s...
+[AI] gemini-3.5-flash not answering, trying gemini-flash-latest
+[AI] Tailored with gemini
+[Resume] Rewrote 4 paragraphs, kept 1 originals (truth guard / length).
+[Resume] No Word or LibreOffice for PDF: attaching the customized DOCX.
+[Gmail] Sent (test copy to operator)
+[Gmail] 2/2 vasanth@dprsolutionsinc.com | Submission: Java Backend Developer - Jane Doe
+[Resume] Found summary=1 project paragraphs=3 skills=4
+[AI] busy (503), retrying in 2s...
+[AI] gemini-3.5-flash gave 503, trying gemini-flash-latest
+[AI] no answer (ReadTimeout), retrying in 2s...
+[AI] gemini-flash-latest not answering, trying gemini-flash-lite-latest
+[AI] Tailored with gemini
+[Resume] Rewrote 3 paragraphs, kept 3 originals (truth guard / length).
+[Resume] No Word or LibreOffice for PDF: attaching the customized DOCX.
+[Gmail] Sent (test copy to operator)
+[Gmail] Done: sent 2, failed 0, over limit 12
+
+   1. Run Pipeline for a Client Candidate (Scrape -> Review -> Send)
+   2. Setup/Test LinkedIn Login Session
+   3. Scrape LinkedIn Only (save to recruiters.csv)
+   4. View Pending Recruiters
+   5. Send Outreach to Pending Recruiters
+   6. Send Follow-Ups (no reply after X days)
+   7. Check Replies (IMAP Sync)
+   8. Run Full Pipeline for ALL Candidates (Automated Batch Mode)
+   9. Export Analytics Report (analytics_report.html)
+  10. Validate Setup
+   0. Exit
+
+Select an option: 9
+     Outreach Analytics     
+┏━━━━━━━━━━━━━━━━━━┳━━━━━━━┓
+┃ Metric           ┃ Value ┃
+┡━━━━━━━━━━━━━━━━━━╇━━━━━━━┩
+│ Posts saved      │    16 │
+│ Pending          │    14 │
+│ Mismatched roles │     2 │
+│ Emails sent      │     0 │
+│ Failed           │     0 │
+│ Replies          │     0 │
+│ Reply rate %     │   0.0 │
+│ Follow-ups sent  │     0 │
+└──────────────────┴───────┘
+[Analytics] Report saved: analytics_report.html
+
+   1. Run Pipeline for a Client Candidate (Scrape -> Review -> Send)
+   2. Setup/Test LinkedIn Login Session
+   3. Scrape LinkedIn Only (save to recruiters.csv)
+   4. View Pending Recruiters
+   5. Send Outreach to Pending Recruiters
+   6. Send Follow-Ups (no reply after X days)
+   7. Check Replies (IMAP Sync)
+   8. Run Full Pipeline for ALL Candidates (Automated Batch Mode)
+   9. Export Analytics Report (analytics_report.html)
+  10. Validate Setup
+   0. Exit
+
+Select an option: 0
+Bye.
+
+
+[demo] saved 428 chunks, steps done 7/7, 481s

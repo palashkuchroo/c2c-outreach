@@ -451,7 +451,16 @@ class open_session:
         except Exception:
             self._pw.stop()
             raise
-        self._ctx = self._browser.new_context(storage_state=db.SESSION_FILE, viewport={"width": 1280, "height": 1000})
+        opts = {"storage_state": db.SESSION_FILE, "viewport": {"width": 1280, "height": 1000}}
+        demo_dir = os.getenv("DEMO_VIDEO_DIR", "").strip()  # optional: record the browser for a demo video
+        if demo_dir:
+            os.makedirs(demo_dir, exist_ok=True)
+            opts.update(viewport={"width": 1280, "height": 720}, record_video_dir=demo_dir,
+                        record_video_size={"width": 1280, "height": 720})
+        self._ctx = self._browser.new_context(**opts)
+        if demo_dir:
+            with open(os.path.join(demo_dir, "browser_start.txt"), "a") as f:
+                f.write(f"{time.time()}\n")
         self._ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin="https://www.linkedin.com")
         page = self._ctx.new_page()
         page.goto("https://www.linkedin.com/feed/", wait_until="domcontentloaded", timeout=60000)
@@ -464,6 +473,10 @@ class open_session:
         return page
 
     def __exit__(self, *exc):
+        try:
+            self._ctx.close()  # finishes the demo video file, if one is being recorded
+        except Exception:
+            pass
         try:
             self._browser.close()
         except Exception:

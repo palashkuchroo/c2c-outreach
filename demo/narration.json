@@ -1,0 +1,46 @@
+[
+ {
+  "id": "title",
+  "text": "This is C2C Recruiter Outreach Automation. It finds fresh C2C Java jobs on LinkedIn, pulls out the recruiter's email, and sends a tailored application, automatically."
+ },
+ {
+  "id": "validate",
+  "text": "Everything runs from one simple menu. Validate Setup checks the Gmail login, the LinkedIn session, the AI key, and the candidate's resume."
+ },
+ {
+  "id": "pick",
+  "text": "Option one runs the full pipeline. We pick the candidate, here a sample Java developer. The search covers only posts from the last twenty-four hours in the United States, and removes bench, sales, hotlist, W2 and full-time posts."
+ },
+ {
+  "id": "browser",
+  "text": "The tool drives a real Chrome window. It scrolls the results six times, then opens each post's menu and copies its real link."
+ },
+ {
+  "id": "extract",
+  "text": "For every post, it extracts the company, the job title, the recruiter's email and the key skills, and checks that the job is in the US. Bench marketing posts and roles that don't fit the candidate are filtered out."
+ },
+ {
+  "id": "send",
+  "text": "The final targets are saved to recruiters dot C S V. Now we send in test mode, so every email comes only to our own inbox, never to a recruiter."
+ },
+ {
+  "id": "tailor",
+  "text": "Before each email, Gemini AI tailors the resume to that job. Strict guards reject any skill, number, or job title the candidate does not really have."
+ },
+ {
+  "id": "resume",
+  "text": "On the left is the original line, on the right the tailored version. Same facts, just aimed at the job."
+ },
+ {
+  "id": "email",
+  "text": "And here is the email that arrived. A clear subject, the candidate's details, the role reference, and the tailored resume attached."
+ },
+ {
+  "id": "analytics",
+  "text": "Option nine exports an analytics report. Test mode records nothing, so sent and replies stay at zero until live outreach begins."
+ },
+ {
+  "id": "end",
+  "text": "Follow-ups, reply tracking, and batch mode for many candidates are built in too. And live mode only sends after you type SEND."
+ }
+]

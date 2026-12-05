@@ -16,3 +16,5 @@ legacy-node/out/
 legacy-node/.env
 .DS_Store
 backup/
+demo/out/
+demo/node_modules/

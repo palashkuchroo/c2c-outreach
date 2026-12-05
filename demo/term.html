@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@xterm/xterm/css/xterm.css">
+<style>
+  html,body{margin:0;width:1920px;height:1080px;background:#0b0f14;overflow:hidden;font-family:-apple-system,Helvetica,Arial,sans-serif}
+  .win{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#11161d;border-radius:14px;
+       box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px #232b36;overflow:hidden}
+  .bar{height:44px;display:flex;align-items:center;padding:0 18px;background:#161c24;border-bottom:1px solid #232b36}
+  .dot{width:13px;height:13px;border-radius:50%;margin-right:9px}
+  .title{flex:1;text-align:center;color:#8b98a9;font-size:17px;margin-right:66px}
+  #t{padding:14px 18px 18px 18px}
+  .xterm-viewport{overflow:hidden!important}
+</style></head>
+<body>
+<div class="win"><div class="bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+<div class="title">c2c-outreach — python main.py</div></div><div id="t"></div></div>
+<script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  window.term = new Terminal({cols: +params.get('cols'), rows: +params.get('rows'), fontFamily: 'Menlo, Monaco, monospace',
+    fontSize: +params.get('fs'), lineHeight: 1.12, cursorBlink: false, convertEol: false, scrollback: 0,
+    theme: {background:'#11161d', foreground:'#d7dde5', cursor:'#d7dde5', black:'#1c232c', brightBlack:'#5c6773',
+            red:'#ff6b6b', green:'#7ee787', yellow:'#f2cc60', blue:'#79c0ff', magenta:'#d2a8ff', cyan:'#56d4dd', white:'#d7dde5',
+            brightRed:'#ff8b8b', brightGreen:'#9bf0a7', brightYellow:'#f8dd88', brightBlue:'#a5d6ff', brightMagenta:'#e2c5ff', brightCyan:'#8be9f0', brightWhite:'#ffffff'}});
+  term.open(document.getElementById('t'));
+  window.put = (s) => new Promise(r => term.write(s, r));
+</script></body></html>
